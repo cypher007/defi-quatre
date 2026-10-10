@@ -28,14 +28,22 @@ test("Fruits: points et déduplication, cibles expirées rejetées",()=>{
 });
 test("Quiz: réponses privées avant échéance, bonne réponse + vitesse",()=>{
   const room=makeRoom("Solo",true,quiz,"a"),p=room.players[0]!,now=Date.now();
-  room.phase="playing";room.stage=1;room.startsAt=now;room.endsAt=now+200000;
+  room.phase="playing";room.stage=1;room.startsAt=now;room.endsAt=now+100000;
   assert.equal((view(room,now).quiz[0] as Partial<Question>)?.correct,undefined);
   applyAction(room,p,{action:"answer",question:0,answer:0},now);
   applyAction(room,p,{action:"answer",question:0,answer:1},now+1000);
-  assert.equal(p.scores[1],100);assert.equal(p.answers[0],0);
-  assert.equal((view(room,now+20000).quiz[0] as Partial<Question>)?.correct,0);
-  assert.equal((view(room,now+20000).quiz[1] as Partial<Question>)?.correct,undefined);
-  assert.throws(()=>applyAction(room,p,{action:"answer",question:0,answer:0},now+20000));
+  assert.equal(p.scores[1],1000);assert.equal(p.answers[0],0);
+  assert.equal((view(room,now+10000).quiz[0] as Partial<Question>)?.correct,0);
+  assert.equal((view(room,now+10000).quiz[1] as Partial<Question>)?.correct,undefined);
+  assert.throws(()=>applyAction(room,p,{action:"answer",question:0,answer:0},now+10000));
+  const slower=makePlayer("Plus lent","b",now),wrong=makePlayer("Erreur","c",now);
+  room.players.push(slower,wrong);
+  applyAction(room,slower,{action:"answer",question:0,answer:0},now+5000);
+  applyAction(room,wrong,{action:"answer",question:0,answer:1},now+100);
+  assert.equal(slower.scores[1],550);assert.equal(wrong.scores[1],0);
+  assert.ok(p.scores[1]!>slower.scores[1]!);
+  assert.equal(view(room,now+99999).questionIndex,9);
+  tick(room,now+100000);assert.equal(room.phase,"results");
 });
 test("Fléchettes: barème exact, 10 tirs maximum et score serveur",()=>{
   assert.equal(dartScore(0,0),50);assert.equal(dartScore(0,-.07),25);
@@ -43,7 +51,13 @@ test("Fléchettes: barème exact, 10 tirs maximum et score serveur",()=>{
   assert.equal(dartScore(0,-.3),20);assert.equal(dartScore(2,0),0);
   const room=makeRoom("Solo",true,quiz,"a"),p=room.players[0]!,now=Date.now();
   room.phase="playing";room.stage=2;room.startsAt=now;room.endsAt=now+45000;
-  for(let i=0;i<12;i++) applyAction(room,p,{action:"dart",x:0,y:0},now+i*300);
+  assert.throws(()=>applyAction(room,p,{action:"dart"},now));
+  assert.throws(()=>applyAction(room,p,{action:"dart",x:2,y:0},now));
+  applyAction(room,p,{action:"dart",x:0,y:-.53},now);
+  assert.deepEqual(p.darts[0],{x:0,y:-.53,score:60});
+  applyAction(room,p,{action:"dart",x:1.2,y:0},now+300);
+  assert.equal(p.darts[1]!.score,0);
+  for(let i=2;i<12;i++) applyAction(room,p,{action:"dart",x:0,y:0},now+i*300);
   assert.equal(p.darts.length,10);
   assert.equal(p.scores[2],p.darts.reduce((sum,d)=>sum+d.score*10,0));
   tick(room,now+3600);assert.equal(room.phase,"results");

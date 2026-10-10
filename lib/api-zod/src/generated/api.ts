@@ -174,11 +174,11 @@ export const roomActionBodyAnswerMax = 3;
 export const roomActionBodyQuestionMin = 0;
 export const roomActionBodyQuestionMax = 9;
 
-export const roomActionBodyXMin = -1;
-export const roomActionBodyXMax = 1;
+export const roomActionBodyXMin = -1.25;
+export const roomActionBodyXMax = 1.25;
 
-export const roomActionBodyYMin = -1;
-export const roomActionBodyYMax = 1;
+export const roomActionBodyYMin = -1.25;
+export const roomActionBodyYMax = 1.25;
 
 
 

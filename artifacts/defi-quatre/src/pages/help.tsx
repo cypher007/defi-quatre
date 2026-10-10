@@ -9,15 +9,15 @@ const RULES = [
     score: "10 points par fruit tranché. Chaque fruit ne compte qu'une fois et seulement tant qu'il est en l'air.",
   },
   {
-    how: "10 questions, 20 secondes chacune. Choisissez une réponse au clic ou avec les touches 1-4 / A-D. Une seule réponse par question, impossible de changer.",
-    score: "50 points par bonne réponse, plus un bonus de vitesse jusqu'à 50 points. La correction s'affiche après chaque question.",
+     how: "10 questions générées par l’IA uniquement sur le sport : règles, athlètes, équipements, compétitions et histoire sportive, avec plusieurs disciplines représentées. 10 secondes par question. Choisissez une réponse au clic ou avec les touches 1-4 / A-D. Une seule réponse par question, impossible de changer.",
+     score: "100 points par bonne réponse, plus un bonus de rapidité qui décroît de 900 à 0 points en 10 secondes. Une réponse immédiate vaut 1000 points, après 5 secondes elle vaut 550 points. Mauvaise réponse ou absence de réponse : 0. La correction s'affiche après chaque question.",
   },
   {
-    how: "La mire se balade sur la cible. Cliquez, touchez ou appuyez sur Espace pour lancer. 10 fléchettes, un court délai entre deux lancers.",
+     how: "Maintenez le doigt ou le bouton de la souris sur la cible, déplacez la mire pour viser, puis relâchez pour lancer. Au clavier : les flèches déplacent la mire et relâcher Espace ou Entrée lance la fléchette. 10 fléchettes, un court délai entre deux lancers.",
     score: "Score officiel de la cible x10 : secteur simple, triple (anneau intérieur), double (anneau extérieur), 25 pour le bull extérieur, 50 pour le centre.",
   },
   {
-    how: "Déplacez-vous avec les flèches, WASD, ZQSD ou le pavé tactile. Ramassez la clé en haut à droite, puis rejoignez la cage du pigeon en bas à droite.",
+     how: "Guidez votre pigeon en glissant le doigt ou la souris sur le labyrinthe : maintenez dans la direction souhaitée pour avancer. Un clic sur une case voisine déplace aussi le pigeon. Les murs bloquent le passage. Les flèches, WASD, ZQSD et le pavé tactile restent disponibles. Ramassez la clé en haut à droite, puis rejoignez la cage en bas à droite pour libérer son compagnon.",
     score: "1000 points moins 8 points par seconde écoulée, minimum 100 points si vous libérez le pigeon.",
   },
 ];
@@ -50,7 +50,9 @@ export default function Help() {
             <li>Créez un salon et partagez le code à 6 caractères ou le lien d'invitation. Jusqu'à 4 joueurs.</li>
             <li>Pas de compte : votre place est gardée dans cet onglet. Rechargez la page, vous revenez dans la partie.</li>
             <li>Un compte à rebours de 3 secondes, synchronisé sur l'horloge du serveur, précède chaque épreuve.</li>
-            <li>Le son se coupe avec le bouton haut-parleur en haut à droite.</li>
+            <li>La musique et les effets sonores démarrent au premier clic ou toucher. Le haut-parleur coupe tous les sons ; la note musicale coupe uniquement la musique de fond. Vos préférences sont conservées.</li>
+            <li>Des applaudissements et un jingle célèbrent chaque fin d'épreuve et le podium final. Le son se met en pause quand l'onglet est masqué.</li>
+            <li>À chaque classement d'épreuve et au classement final : les deux premiers à 4 joueurs reçoivent un cadeau virtuel ; à 2 joueurs, seul le gagnant en reçoit un. Le gagnant reçoit un Trophée Champion, le deuxième un Cristal du podium. Ces cadeaux n'ajoutent pas de points et n'ont aucune valeur monétaire.</li>
           </ul>
         </section>
       </main>

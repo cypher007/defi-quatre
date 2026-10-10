@@ -2,7 +2,7 @@ import { Router, type IRouter } from "express";
 import { pool } from "@workspace/db";
 import { CreateRoomBody, CreateRoomResponse, JoinRoomBody, JoinRoomResponse, GetRoomParams, GetRoomResponse, RoomActionParams, RoomActionBody, RoomActionResponse } from "@workspace/api-zod";
 import { applyAction, hash, makePlayer, makeRoom, makeToken, tick, view } from "../lib/game-engine";
-import { generateQuiz } from "../lib/game-quiz";
+import { generateQuiz, isSportsQuiz } from "../lib/game-quiz";
 import type { Room } from "../lib/game-types";
 import { GameError } from "../lib/game-types";
 
@@ -87,6 +87,17 @@ router.post("/game/rooms/:code/actions",async(req,res):Promise<void>=>{
       if(p.id!==r.hostId || r.phase!=="finished") throw new GameError("Seul l’hôte peut lancer une revanche après le tournoi.",403);
     });
     freshQuiz=await generateQuiz(true);
+  } else if(body.data.action==="start" || body.data.action==="next") {
+    let needsSportsQuiz=false;
+    await transact(params.data.code,(r,now)=>{
+      const p=playerFor(r,body.data.token,now);
+      if(p.id!==r.hostId) throw new GameError("Seul l’hôte peut lancer cette action.",403);
+      const beforeQuiz=(body.data.action==="start" && r.phase==="lobby") ||
+        (body.data.action==="next" && r.phase==="results" && r.stage===0);
+      needsSportsQuiz=beforeQuiz && !isSportsQuiz(r.quiz);
+    });
+    // Upgrade quizzes in old rooms before the quiz starts, never mid-question.
+    if(needsSportsQuiz) freshQuiz=await generateQuiz();
   }
   const room=await transact(params.data.code,(r,now)=>{
     const p=playerFor(r,body.data.token,now);applyAction(r,p,body.data,now);

@@ -2,7 +2,8 @@ import { createHash, randomBytes, randomInt, randomUUID } from "node:crypto";
 import type { Room, Player, Question } from "./game-types";
 import { GameError } from "./game-types";
 
-export const durations = [35000, 200000, 45000, 70000];
+export const QUIZ_QUESTION_MS = 10000;
+export const durations = [35000, 10 * QUIZ_QUESTION_MS, 45000, 70000];
 export const hash = (token: string) => createHash("sha256").update(token).digest("hex");
 export const makeToken = () => randomBytes(32).toString("hex");
 export const makeCode = () => Array.from({ length: 6 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[randomInt(32)]).join("");
@@ -35,6 +36,8 @@ export function makeRoom(nickname: string, solo: boolean, quiz: Question[], toke
     quiz, quizSource:"IA · OpenAI", maze:makeMaze(), seed:randomInt(100000), };
 }
 export function tick(room: Room, now: number) {
+  // Apply the shorter quiz clock to rooms already open when the rules change.
+  if (room.stage===1 && ["countdown","playing"].includes(room.phase)) room.endsAt=room.startsAt+durations[1]!;
   if (room.phase==="countdown" && now>=room.startsAt) room.phase="playing";
   if (room.phase==="playing" && (now>=room.endsAt ||
     (room.stage===2 && room.players.every(p=>p.darts.length===10)) ||
@@ -49,13 +52,13 @@ export function tick(room: Room, now: number) {
 }
 export function view(room: Room, now: number) {
   const elapsed=now-room.startsAt;
-  const questionIndex=room.stage===1 ? Math.max(0,Math.min(9,Math.floor(elapsed/20000))) : 0;
+  const questionIndex=room.stage===1 ? Math.max(0,Math.min(9,Math.floor(elapsed/QUIZ_QUESTION_MS))) : 0;
   return {
     ...room, serverTime:now, questionIndex,
     players:room.players.map(({tokenHash,lastSeen,slices,key,lastAction,...p})=>({...p, hasKey:key, connected:now-lastSeen<15000,
       total:p.scores.reduce((a,b)=>a+b,0)})),
     quiz:room.quiz.map((q,i)=>{
-      const reveal=room.stage>1 || (room.stage===1 && (room.phase==="results" || room.phase==="finished" || elapsed>=(i+1)*20000));
+      const reveal=room.stage>1 || (room.stage===1 && (room.phase==="results" || room.phase==="finished" || elapsed>=(i+1)*QUIZ_QUESTION_MS));
       return reveal?q:{text:q.text,options:q.options,category:q.category};
     }),
   };
@@ -113,16 +116,19 @@ export function applyAction(room: Room, p:Player, input:Action, now:number) {
     if(p.slices.includes(i)) return;
     p.slices.push(i); p.scores[0]!+=10;
   } else if(action==="answer" && room.stage===1) {
-    const q=Math.floor(elapsed/20000);
+    const q=Math.floor(elapsed/QUIZ_QUESTION_MS);
     if(input.question!==q || input.answer===undefined) throw new GameError("Cette question est terminée.",409);
     if(p.answers[q]!==-1) return;
     p.answers[q]=input.answer;
-    if(input.answer===room.quiz[q]!.correct) p.scores[1]!+=50+Math.max(0,Math.round(50*(1-(elapsed%20000)/20000)));
+    if(input.answer===room.quiz[q]!.correct) p.scores[1]!+=100+Math.max(0,Math.round(900*(1-(elapsed%QUIZ_QUESTION_MS)/QUIZ_QUESTION_MS)));
   } else if(action==="dart" && room.stage===2) {
     if(p.darts.length>=10) return;
     if(now-p.lastAction<250) throw new GameError("Patientez entre deux tirs.",429);
-    // Scoring uses the authoritative moving crosshair, never client-submitted points.
-    const t=elapsed/1000, x=.78*Math.sin(t*2.3),y=.78*Math.sin(t*3.1+.7),score=dartScore(x,y);
+    // Aiming is player controlled; only coordinates are supplied, never points.
+    const {x,y}=input;
+    if(x===undefined || y===undefined || !Number.isFinite(x) || !Number.isFinite(y) ||
+      Math.abs(x)>1.25 || Math.abs(y)>1.25) throw new GameError("Visez la cible avant de relâcher la fléchette.");
+    const score=dartScore(x,y);
     p.darts.push({x,y,score}); p.scores[2]!+=score*10; p.lastAction=now;
   } else if(action==="move" && room.stage===3) {
     if(p.escaped) return;

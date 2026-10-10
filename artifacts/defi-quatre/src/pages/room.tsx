@@ -9,7 +9,8 @@ import { QuizStage } from "@/components/stages/quiz-stage";
 import { DartsStage } from "@/components/stages/darts-stage";
 import { MazeStage } from "@/components/stages/maze-stage";
 import { STAGES, clearSession, errorMessage, errorStatus } from "@/lib/game";
-import { sfx } from "@/lib/sound";
+import { sfx, setAudioScene } from "@/lib/sound";
+import type { AudioScene } from "@/lib/music";
 import { AlertTriangle, RefreshCw, WifiOff } from "lucide-react";
 
 export default function RoomPage() {
@@ -29,8 +30,15 @@ export default function RoomPage() {
   const lastPhase = useRef("");
   useEffect(() => {
     if (room && room.phase === "playing" && lastPhase.current === "countdown") sfx.go();
+    if (room && room.phase === "countdown" && lastPhase.current !== "countdown") sfx.transition();
     if (room) lastPhase.current = room.phase;
   }, [room?.phase, room]);
+  useEffect(() => {
+    if (!room) return;
+    const stages: AudioScene[] = ["fruits", "quiz", "darts", "maze"];
+    setAudioScene(room.phase === "playing" ? stages[room.stage] : room.phase === "finished" ? "final" : room.phase);
+  }, [room?.stage, room?.phase]);
+  useEffect(() => () => setAudioScene("lobby"), []);
 
   const leave = async () => {
     await act({ action: "leave" });

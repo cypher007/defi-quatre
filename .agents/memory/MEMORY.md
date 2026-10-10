@@ -1,1 +1,2 @@
 - [API generation pitfalls](api-generation.md) — Orval query/path name collisions and DOM iterable requirements need attention when expanding the contract.
+- [SVG animation placement](svg-animation.md) — CSS transform animations can override SVG placement; separate positioned and animated groups.

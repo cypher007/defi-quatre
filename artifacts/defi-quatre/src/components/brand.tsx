@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
-import { Volume2, VolumeX, HelpCircle } from "lucide-react";
-import { isSoundOn, onSoundChange, setSound } from "@/lib/sound";
+import { Volume2, VolumeX, HelpCircle, Music2 } from "lucide-react";
+import { isSoundOn, onSoundChange, setSound, isMusicOn, onMusicChange, setMusic, getAudioStatus, onAudioStatusChange } from "@/lib/sound";
 
 export function LogoMark({ size = 44 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden>
-      <rect x="3" y="3" width="42" height="42" rx="12" fill="hsl(252 38% 15%)" />
+      <rect x="3" y="6" width="42" height="40" rx="12" fill="hsl(252 38% 8%)" /><rect x="3" y="3" width="42" height="42" rx="12" fill="hsl(252 38% 15%)" /><rect x="7" y="5" width="34" height="8" rx="4" fill="hsl(0 0% 100% / .14)" />
       <rect x="8" y="8" width="15" height="15" rx="4" fill="hsl(6 84% 54%)" />
       <rect x="25" y="8" width="15" height="15" rx="7.5" fill="hsl(44 96% 56%)" />
       <rect x="8" y="25" width="15" height="15" rx="4" fill="hsl(172 58% 40%)" transform="rotate(8 15 32)" />
@@ -18,18 +18,37 @@ export function LogoMark({ size = 44 }: { size?: number }) {
 
 export function SoundToggle() {
   const [on, setOn] = useState(isSoundOn());
+  const [status, setStatus] = useState(getAudioStatus());
   useEffect(() => onSoundChange(setOn), []);
+  useEffect(() => onAudioStatusChange(setStatus), []);
   return (
     <button
       data-testid="button-sound"
       onClick={() => setSound(!on)}
-      className="focus-ring grid h-10 w-10 place-items-center rounded-full border-2 border-foreground bg-card hover:bg-accent transition-colors"
+      className="focus-ring grid h-10 w-10 place-items-center knob rounded-full"
       aria-label={on ? "Couper le son" : "Activer le son"}
-      title={on ? "Son activé" : "Son coupé"}
+      aria-pressed={on}
+      title={status === "unavailable" ? "Audio indisponible dans ce navigateur" : on ? "Sons et applaudissements activés — cliquer pour tout couper" : "Son coupé — cliquer pour activer"}
     >
       {on ? <Volume2 size={18} /> : <VolumeX size={18} />}
     </button>
   );
+}
+
+function MusicToggle() {
+  const [on, setOn] = useState(isMusicOn());
+  const [sound, setSoundState] = useState(isSoundOn());
+  useEffect(() => onMusicChange(setOn), []);
+  useEffect(() => onSoundChange(setSoundState), []);
+  const active = on && sound;
+  return <button data-testid="button-music" onClick={() => {
+    if (!active) { setSound(true); setMusic(true); } else setMusic(false);
+  }} className={`focus-ring relative grid h-10 w-10 place-items-center knob rounded-full ${active ? "knob-accent" : ""}`}
+    aria-label={active ? "Couper la musique de fond" : "Activer la musique de fond"} aria-pressed={active}
+    title={active ? "Musique activée" : "Musique coupée"}>
+    <Music2 size={18} />
+    {!active && <span className="absolute h-0.5 w-6 rotate-45 bg-foreground" />}
+  </button>;
 }
 
 export function TopBar({ right }: { right?: React.ReactNode }) {
@@ -37,14 +56,15 @@ export function TopBar({ right }: { right?: React.ReactNode }) {
     <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-4">
       <Link href="/" data-testid="link-home" className="focus-ring flex items-center gap-2 rounded-xl">
         <LogoMark size={38} />
-        <span className="font-display text-xl font-extrabold">Défi Quatre</span>
+        <span className="font-display text-xl font-extrabold text-3d">Défi Quatre</span>
       </Link>
       <div className="flex items-center gap-2">
         {right}
-        <Link href="/aide" data-testid="link-help" aria-label="Aide et barème" className="focus-ring grid h-10 w-10 place-items-center rounded-full border-2 border-foreground bg-card hover:bg-accent transition-colors">
+        <Link href="/aide" data-testid="link-help" aria-label="Aide et barème" className="focus-ring grid h-10 w-10 place-items-center knob rounded-full">
           <HelpCircle size={18} />
         </Link>
         <SoundToggle />
+        <MusicToggle />
       </div>
     </header>
   );

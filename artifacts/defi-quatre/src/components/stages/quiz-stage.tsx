@@ -8,9 +8,9 @@ const LETTERS = ["A", "B", "C", "D"];
 
 export function QuizStage({ room, me, act, now }: { room: GameRoom; me: GamePlayer; act: Act; now: number }) {
   const elapsed = now - room.startsAt;
-  const qi = Math.max(0, Math.min(9, room.questionIndex ?? Math.floor(elapsed / 20000)));
+  const qi = Math.max(0, Math.min(9, room.questionIndex ?? Math.floor(elapsed / 10000)));
   const q = room.quiz[qi];
-  const remaining = 20 - (elapsed % 20000) / 1000;
+  const remaining = Math.max(0, 10 - (elapsed % 10000) / 1000);
   const [local, setLocal] = useState<Record<number, number>>({});
   const sent = useRef(new Set<number>());
   const serverAnswer = me.answers?.[qi];
@@ -62,11 +62,11 @@ export function QuizStage({ room, me, act, now }: { room: GameRoom; me: GamePlay
       <div key={qi} className="ticket rise p-5 sm:p-7">
         <div className="mb-3 flex items-center justify-between gap-2">
           <span className="rounded-full bg-[hsl(262_52%_52%)] px-3 py-1 text-xs font-bold uppercase tracking-wider text-primary-foreground">{q.category}</span>
-          <span className="font-mono text-sm">Question {qi + 1}/10</span>
+          <span className={`font-mono text-sm ${remaining <= 3 ? "text-destructive font-bold" : ""}`} data-testid="text-question-timer">Question {qi + 1}/10 · {Math.ceil(remaining)} s</span>
         </div>
         <h2 data-testid="text-question" className="font-display text-2xl font-extrabold leading-tight sm:text-3xl">{q.text}</h2>
         <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted">
-          <div className="h-full origin-left bg-[hsl(262_52%_52%)]" style={{ transform: `scaleX(${Math.max(0, remaining / 20)})` }} />
+          <div className={`h-full origin-left ${remaining <= 3 ? "bg-destructive" : "bg-[hsl(262_52%_52%)]"}`} style={{ transform: `scaleX(${Math.max(0, remaining / 10)})` }} />
         </div>
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
           {q.options.map((o, i) => (
@@ -88,6 +88,7 @@ export function QuizStage({ room, me, act, now }: { room: GameRoom; me: GamePlay
       </div>
       <aside className="ticket p-4" aria-live="polite">
         <h3 className="font-display text-lg font-extrabold">Verdict précédent</h3>
+        <p className="my-3 rounded-xl bg-accent p-3 text-sm font-semibold">10 secondes pour répondre. Bonne réponse : 100 points + jusqu’à 900 de bonus de rapidité !</p>
         {prev && prev.correct !== undefined ? (
           <div className="mt-2 space-y-2 text-sm">
             <div className={`flex items-center gap-2 font-bold ${prevMine === prev.correct ? "text-secondary" : "text-primary"}`}>

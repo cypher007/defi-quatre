@@ -18,8 +18,8 @@ export function clearSession() {
 
 export const STAGES = [
   { name: "Fruits Volants", short: "Fruits", duration: 35, color: "hsl(6 84% 54%)", tagline: "Tranchez tout ce qui vole. 10 points par fruit.", interlude: "Le jus coule encore. On passe au cerveau." },
-  { name: "Quiz Éclair", short: "Quiz", duration: 200, color: "hsl(262 52% 52%)", tagline: "10 questions, 20 secondes chacune. Vite et juste.", interlude: "Les neurones fument. Place à la main sûre." },
-  { name: "Fléchettes Folles", short: "Fléchettes", duration: 45, color: "hsl(172 58% 34%)", tagline: "La mire danse. Lancez au bon moment.", interlude: "Les cibles sont criblées. Dernière épreuve : le labyrinthe." },
+  { name: "Quiz Sport Éclair", short: "Quiz sport", duration: 100, color: "hsl(262 52% 52%)", tagline: "10 questions 100 % sport, 10 secondes chacune. Jusqu’à 1000 points par bonne réponse !", interlude: "Les neurones fument. Place à la main sûre." },
+  { name: "Fléchettes Folles", short: "Fléchettes", duration: 45, color: "hsl(172 58% 34%)", tagline: "Maintenez, visez, relâchez. À vous de jouer !", interlude: "Les cibles sont criblées. Dernière épreuve : le labyrinthe." },
   { name: "Le Pigeon Captif", short: "Labyrinthe", duration: 70, color: "hsl(44 96% 46%)", tagline: "Prenez la clé, libérez le pigeon. Le chrono tourne.", interlude: "Le pigeon est libre. Les comptes sont faits." },
 ];
 
@@ -33,10 +33,6 @@ export function fruitPos(i: number, seed: number, age: number) {
   const x = 0.1 + ((i * 37 + seed) % 80) / 100;
   const y = 0.95 - 0.8 * Math.sin((Math.PI * age) / FRUIT_LIFE);
   return { x, y };
-}
-
-export function crosshair(elapsedSeconds: number) {
-  return { x: 0.78 * Math.sin(elapsedSeconds * 2.3), y: 0.78 * Math.sin(elapsedSeconds * 3.1 + 0.7) };
 }
 
 export function errorMessage(err: unknown): string {

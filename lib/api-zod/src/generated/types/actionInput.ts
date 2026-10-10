@@ -24,13 +24,13 @@ export interface ActionInput {
      */
   question?: number;
   /**
-     * @minimum -1
-     * @maximum 1
+     * @minimum -1.25
+     * @maximum 1.25
      */
   x?: number;
   /**
-     * @minimum -1
-     * @maximum 1
+     * @minimum -1.25
+     * @maximum 1.25
      */
   y?: number;
   direction?: ActionInputDirection;

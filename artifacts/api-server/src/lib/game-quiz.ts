@@ -5,9 +5,12 @@ import type { Question } from "./game-types";
 import { GameError } from "./game-types";
 import { logger } from "./logger";
 
+const sportsCategories = ["Football", "Basketball", "Tennis", "Athlétisme", "Natation", "Cyclisme", "Rugby", "Handball", "Volleyball", "Sports de combat", "Jeux olympiques", "Autres sports"] as const;
+export const isSportsQuiz = (questions: Question[]) => questions.length === 10 && questions.every(q => (sportsCategories as readonly string[]).includes(q.category));
+
 const quizSchema = z.object({ questions: z.array(z.object({
   text:z.string().min(5).max(250), options:z.array(z.string().min(1).max(100)).length(4),
-  category:z.string().min(1).max(50), correct:z.number().int().min(0).max(3),
+  category:z.enum(sportsCategories), correct:z.number().int().min(0).max(3),
   explanation:z.string().min(1).max(300),
 })).length(10) });
 let pending:Promise<Question[]>|undefined;
@@ -22,8 +25,8 @@ export async function generateQuiz(force=false):Promise<Question[]> {
         const response=await openai.chat.completions.create({
           model:"gpt-5.4-mini",max_completion_tokens:8192,
           response_format:{type:"json_object"},
-          messages:[{role:"system",content:"Tu écris un quiz fiable et divertissant en français pour un jeu familial. Réponds uniquement en JSON avec {questions:[{text,options:[4 chaînes distinctes],category,correct:index entier 0..3,explanation}]}. Exactement 10 questions variées de culture générale, sciences, logique, géographie, histoire, arts et sport. Difficulté accessible mais stimulante. Faits stables uniquement, pas d'actualité, pas d'ambiguïté. Répartis les bonnes réponses entre les indices. Vérifie chaque réponse. Ne cite aucune marque de quiz."},
-            {role:"user",content:`Crée une nouvelle série de 10 questions différentes. Variation ${Date.now()}.`}],
+          messages:[{role:"system",content:`Tu écris un quiz EXCLUSIVEMENT SPORTIF, fiable et divertissant, en français pour un jeu familial. Réponds uniquement en JSON avec {questions:[{text,options:[4 chaînes distinctes],category,correct:index entier 0..3,explanation}]}. Exactement 10 questions différentes, réparties sur au moins 5 disciplines ou thèmes sportifs. Chaque question porte directement sur le sport : règles, techniques, équipements, athlètes, compétitions ou histoire sportive. Aucune question hors du domaine sportif : pas de culture générale, sciences, arts ou histoire sans lien sportif direct. La catégorie doit être exactement une de ces valeurs : ${sportsCategories.join(", ")}. Difficulté accessible mais stimulante, question lisible en 10 secondes. Faits sportifs stables uniquement, pas d'actualité, pas de classements actuels, pas d'ambiguïté. Répartis les bonnes réponses entre les indices. Vérifie chaque réponse. Ne cite aucune marque de quiz.`},
+            {role:"user",content:`Crée une nouvelle série de 10 questions uniquement sur le sport, variées entre plusieurs disciplines. Variation ${Date.now()}.`}],
         },{timeout:45000});
         return quizSchema.parse(JSON.parse(response.choices[0]?.message?.content??"")).questions;
       },{concurrency:1,retries:2});

@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
@@ -8,6 +8,7 @@ import Home from '@/pages/home';
 import RoomPage from '@/pages/room';
 import Help from '@/pages/help';
 import { Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
+import { mountGameAudio } from '@/lib/sound';
 
 const queryClient = new QueryClient();
 
@@ -30,6 +31,7 @@ function RoutedErrorBoundary({ children }: { children: ReactNode }) {
 }
 
 function App() {
+  useEffect(() => mountGameAudio(), []);
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>

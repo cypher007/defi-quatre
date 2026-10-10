@@ -64,10 +64,10 @@ export default function Home() {
               <div key={i} className="wobble" style={{ animationDelay: `${i * 0.2}s` }}><StageIcon stage={i} size={54} /></div>
             ))}
           </div>
-          <h1 className="mt-6 font-display text-3xl font-extrabold">Préparation du tournoi</h1>
+          <h1 className="mt-6 font-display text-3xl font-extrabold text-3d">Préparation du tournoi</h1>
           <p key={line} className="rise mt-2 text-muted-foreground" data-testid="status-generating">{LOADING_LINES[line]}</p>
           <p className="mt-4 font-mono text-xs opacity-60">La génération du quiz peut prendre 10 à 20 secondes.</p>
-          <div className="mx-auto mt-6 h-3 w-64 overflow-hidden rounded-full border-2 border-foreground bg-card">
+          <div className="mx-auto mt-6 well h-4 w-64 overflow-hidden rounded-full">
             <div className="h-full w-1/3 bg-primary marquee" style={{ animationDuration: "1.6s" }} />
           </div>
         </div>
@@ -81,7 +81,7 @@ export default function Home() {
       <main className="mx-auto grid max-w-6xl gap-8 px-4 pb-16 pt-4 lg:grid-cols-[1.15fr_1fr] lg:pt-10">
         <section className="rise">
           <p className="font-mono text-sm uppercase tracking-widest text-secondary">Tournoi d'arcade entre amis</p>
-          <h1 className="mt-3 font-display text-[clamp(3rem,9vw,6.5rem)] font-extrabold leading-[0.88]">
+          <h1 className="mt-3 font-display text-[clamp(3rem,9vw,6.5rem)] font-extrabold leading-[0.88] text-3d">
             Quatre épreuves.<br />
             <span className="text-primary">Un seul</span> vainqueur.
           </h1>
@@ -90,8 +90,8 @@ export default function Home() {
           </p>
           <div className="mt-8 grid max-w-lg grid-cols-4 gap-3">
             {STAGES.map((s, i) => (
-              <div key={i} className="ticket flex flex-col items-center gap-1 p-3 text-center" style={{ transform: `rotate(${[-3, 2, -1, 3][i]}deg)` }}>
-                <StageIcon stage={i} size={40} />
+              <div key={i} className="ticket tile-3d flex flex-col items-center gap-1 p-3 text-center" style={{ transform: `rotate(${[-3, 2, -1, 3][i]}deg)` }}>
+                <span className="stage-orb"><StageIcon stage={i} size={40} /></span>
                 <span className="text-xs font-bold">{s.short}</span>
               </div>
             ))}
@@ -99,9 +99,9 @@ export default function Home() {
         </section>
 
         <section className="ticket rise relative p-6" style={{ animationDelay: "100ms" }}>
-          <div className="absolute -right-4 -top-8 wobble"><PigeonSvg size={72} /></div>
+          <div className="absolute -right-4 -top-8 bob"><PigeonSvg size={72} /></div>
           <label htmlFor="nick" className="font-mono text-xs uppercase tracking-widest">Votre pseudo</label>
-          <div className="mt-2 flex items-center gap-2 rounded-2xl border-2 border-foreground bg-background px-3">
+          <div className="mt-2 flex items-center gap-2 well rounded-2xl px-3">
             <User size={18} />
             <input
               id="nick"
@@ -151,7 +151,7 @@ export default function Home() {
                 value={code}
                 onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6))}
                 placeholder="CODE"
-                className="w-full min-w-0 rounded-2xl border-2 border-foreground bg-background px-3 py-3 text-center font-mono text-2xl font-bold tracking-[0.3em] outline-none focus:ring-4 focus:ring-accent"
+                className="w-full min-w-0 well rounded-2xl px-3 py-3 text-center font-mono text-2xl font-bold tracking-[0.3em] outline-none"
                 inputMode="text"
                 autoCapitalize="characters"
               />

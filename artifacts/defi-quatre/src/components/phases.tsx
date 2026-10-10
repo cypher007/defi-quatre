@@ -4,7 +4,8 @@ import type { Act } from "@/hooks/use-game-room";
 import { PLAYER_COLORS, STAGES, inviteLink } from "@/lib/game";
 import { StageIcon, PigeonSvg } from "@/components/brand";
 import { Check, Copy, Crown, Link2, LogOut, Play, RotateCcw, WifiOff, ArrowRight } from "lucide-react";
-import { sfx } from "@/lib/sound";
+import { sfx, celebrate } from "@/lib/sound";
+import { RewardGifts } from "@/components/reward-gifts";
 
 function Avatar({ name, i }: { name: string; i: number }) {
   return (
@@ -171,7 +172,7 @@ export function StageResults({ room, me, act }: { room: GameRoom; me: GamePlayer
   const isHost = room.hostId === me.id;
   const rows = room.players.map((p, i) => ({ p, i, v: p.scores[st] ?? 0 })).sort((a, b) => b.v - a.v);
   const totals = room.players.map((p, i) => ({ p, i, v: p.total })).sort((a, b) => b.v - a.v);
-  useEffect(() => { sfx.good(); }, []);
+  useEffect(() => { celebrate(`${room.code}:${room.startsAt}:stage:${st}`); }, [room.code, room.startsAt, st]);
   return (
     <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
       <section className="ticket p-6">
@@ -183,6 +184,7 @@ export function StageResults({ room, me, act }: { room: GameRoom; me: GamePlayer
           </div>
         </div>
         <div className="mt-6"><Podium rows={rows} meId={me.id} field="pts" /></div>
+        <RewardGifts entries={rows.map(r => ({ id: r.p.id, nickname: r.p.nickname, score: r.v }))} viewerId={me.id} celebrationId={`${room.code}:${room.startsAt}:stage:${st}`} />
       </section>
       <section className="ticket flex flex-col p-6" style={{ background: s.color }}>
         <div className="rounded-2xl border-2 border-foreground bg-card p-4">
@@ -215,7 +217,7 @@ export function FinalResults({ room, me, act, onLeave }: { room: GameRoom; me: G
   const isHost = room.hostId === me.id;
   const totals = room.players.map((p, i) => ({ p, i, v: p.total })).sort((a, b) => b.v - a.v);
   const winner = totals[0];
-  useEffect(() => { sfx.good(); setTimeout(sfx.go, 300); }, []);
+  useEffect(() => { celebrate(`${room.code}:${room.startsAt}:final`); }, [room.code, room.startsAt]);
   return (
     <div className="space-y-6">
       <section className="ticket relative overflow-hidden bg-foreground p-8 text-center text-background">
@@ -243,6 +245,7 @@ export function FinalResults({ room, me, act, onLeave }: { room: GameRoom; me: G
           </tbody>
         </table>
       </section>
+      <RewardGifts entries={totals.map(r => ({ id: r.p.id, nickname: r.p.nickname, score: r.v }))} viewerId={me.id} celebrationId={`${room.code}:${room.startsAt}:final`} />
       <div className="flex flex-wrap justify-center gap-3">
         {isHost ? (
           <button data-testid="button-replay" disabled={busy} onClick={async () => {
