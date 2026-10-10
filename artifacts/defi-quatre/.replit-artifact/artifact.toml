@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Défi Quatre"
+description = "Un tournoi arcade en français, solo ou jusqu’à quatre joueurs en ligne, avec fruits, quiz IA, fléchettes et labyrinthe."
+version = "1.0.0"
+id = "artifacts/defi-quatre"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 22676
+
+[services.development]
+run = "pnpm --filter @workspace/defi-quatre run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/defi-quatre", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/defi-quatre/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22676"
+BASE_PATH = "/"

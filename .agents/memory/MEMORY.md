@@ -1,0 +1,1 @@
+- [API generation pitfalls](api-generation.md) — Orval query/path name collisions and DOM iterable requirements need attention when expanding the contract.
