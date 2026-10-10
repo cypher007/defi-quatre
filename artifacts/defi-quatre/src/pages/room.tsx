@@ -127,10 +127,10 @@ export default function RoomPage() {
             <span className="font-mono text-sm">Votre score : <b data-testid="text-my-stage-score">{me.scores[room.stage] ?? 0}</b> · total <b>{me.total}</b></span>
           </div>
           <TimerBar remaining={remaining} total={stage.duration} color={stage.color} />
-          {room.stage === 0 && <FruitStage room={room} act={act} getNow={getNow} ownCount={Math.round((me.scores[0] ?? 0) / 10)} />}
+          {room.stage === 0 && <FruitStage room={room} act={act} getNow={getNow} ownScore={me.scores[0] ?? 0} />}
           {room.stage === 1 && <QuizStage room={room} me={me} act={act} now={now} />}
           {room.stage === 2 && <DartsStage room={room} me={me} act={act} getNow={getNow} />}
-          {room.stage === 3 && <MazeStage room={room} me={me} act={act} />}
+          {room.stage === 3 && <MazeStage room={room} me={me} act={act} getNow={getNow} />}
         </div>
       )}
       {room.phase === "results" && <StageResults key={room.stage} room={room} me={me} act={act} />}

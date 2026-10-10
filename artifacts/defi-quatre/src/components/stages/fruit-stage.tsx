@@ -1,28 +1,21 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import type { GameRoom } from "@workspace/api-client-react";
 import type { Act } from "@/hooks/use-game-room";
 import { FRUIT_INTERVAL, FRUIT_LIFE, fruitPos } from "@/lib/game";
 import { sfx } from "@/lib/sound";
-
-const FRUITS = [
-  { body: "#f2542d", in: "#ffd6a8", leaf: "#1f8a70" },
-  { body: "#2f9e5b", in: "#ff5470", leaf: "#14532d" },
-  { body: "#7b3fa0", in: "#f4c6ff", leaf: "#1f8a70" },
-  { body: "#f7c92e", in: "#fff4b8", leaf: "#2f9e5b" },
-  { body: "#e8364f", in: "#fff1e0", leaf: "#1f8a70" },
-];
+import { FRUIT_TYPES, fruitFor } from "@workspace/game-rules";
+import { drawFruit } from "./fruit-art";
 
 type Sliced = { t: number; angle: number };
 
-export function FruitStage({ room, act, getNow, ownCount }: { room: GameRoom; act: Act; getNow: () => number; ownCount: number }) {
+export function FruitStage({ room, act, getNow, ownScore }: { room: GameRoom; act: Act; getNow: () => number; ownScore: number }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sliced = useRef(new Map<number, Sliced>());
   const trail = useRef<{ x: number; y: number; t: number }[]>([]);
-  const pops = useRef<{ x: number; y: number; t: number }[]>([]);
+  const pops = useRef<{ x: number; y: number; t: number; points: number }[]>([]);
   const down = useRef(false);
   const actRef = useRef(act);
   actRef.current = act;
-  const [combo, setCombo] = useState(0);
   const params = useRef({ startsAt: room.startsAt, seed: room.seed });
   params.current = { startsAt: room.startsAt, seed: room.seed };
 
@@ -44,13 +37,13 @@ export function FruitStage({ room, act, getNow, ownCount }: { room: GameRoom; ac
       const now = getNow();
       const { startsAt, seed } = params.current;
       const el = now - startsAt;
-      const R = Math.min(w, h) * 0.075;
+      const baseRadius = Math.min(w, h) * 0.075;
       const first = Math.max(0, Math.floor((el - FRUIT_LIFE - 600) / FRUIT_INTERVAL));
       const last = Math.floor(el / FRUIT_INTERVAL);
       for (let i = first; i <= last; i++) {
         const age = el - i * FRUIT_INTERVAL;
         const s = sliced.current.get(i);
-        const f = FRUITS[(i + seed) % FRUITS.length];
+        const f = fruitFor(i, seed), R = baseRadius * f.radius;
         if (s) {
           const dt = (now - s.t) / 1000;
           if (dt > 0.7) continue;
@@ -61,11 +54,9 @@ export function FruitStage({ room, act, getNow, ownCount }: { room: GameRoom; ac
             g.rotate(s.angle + side * dt * 4);
             g.globalAlpha = 1 - dt / 0.7;
             g.beginPath();
-            g.arc(0, 0, R, side < 0 ? Math.PI / 2 : -Math.PI / 2, side < 0 ? Math.PI * 1.5 : Math.PI / 2);
-            g.closePath();
-            g.fillStyle = f.body; g.fill();
-            g.beginPath(); g.arc(0, 0, R * 0.78, side < 0 ? Math.PI / 2 : -Math.PI / 2, side < 0 ? Math.PI * 1.5 : Math.PI / 2); g.closePath();
-            g.fillStyle = f.in; g.fill();
+            g.rect(side < 0 ? -R * 1.5 : 0, -R * 1.5, R * 1.5, R * 3);
+            g.clip();
+            drawFruit(g, f.kind, R);
             g.restore();
           }
           continue;
@@ -76,15 +67,16 @@ export function FruitStage({ room, act, getNow, ownCount }: { room: GameRoom; ac
         g.save();
         g.translate(x, y);
         g.rotate(age / 400 + i);
-        g.fillStyle = "rgba(30,20,60,0.18)";
-        g.beginPath(); g.ellipse(4, 6, R, R, 0, 0, Math.PI * 2); g.fill();
-        g.fillStyle = f.body; g.strokeStyle = "#1e1838"; g.lineWidth = 3;
-        g.beginPath(); g.arc(0, 0, R, 0, Math.PI * 2); g.fill(); g.stroke();
-        g.fillStyle = "rgba(255,255,255,0.45)";
-        g.beginPath(); g.ellipse(-R * 0.35, -R * 0.35, R * 0.28, R * 0.16, -0.7, 0, Math.PI * 2); g.fill();
-        g.fillStyle = f.leaf;
-        g.beginPath(); g.ellipse(R * 0.2, -R * 1.05, R * 0.35, R * 0.16, -0.5, 0, Math.PI * 2); g.fill(); g.stroke();
+        drawFruit(g, f.kind, R);
         g.restore();
+        g.font = "800 13px 'Bricolage Grotesque', sans-serif";
+        g.textAlign = "center";
+        const label = f.points > 0 ? `+${f.points}` : "−100";
+        g.fillStyle = f.points < 0 ? "#fff1f2" : "rgba(255,255,255,.92)";
+        const labelY = y + R + 12;
+        g.fillRect(x - 25, labelY - 12, 50, 19);
+        g.fillStyle = f.points < 0 ? "#b91c1c" : "#1e1838";
+        g.fillText(label, x, labelY + 2);
       }
       // trail
       trail.current = trail.current.filter((t) => now - t.t < 160);
@@ -103,8 +95,8 @@ export function FruitStage({ room, act, getNow, ownCount }: { room: GameRoom; ac
       for (const p of pops.current) {
         const dt = (now - p.t) / 800;
         g.globalAlpha = 1 - dt;
-        g.fillStyle = "#1e1838";
-        g.fillText("+10", p.x * w, p.y * h - dt * 40);
+        g.fillStyle = p.points < 0 ? "#b91c1c" : "#1e1838";
+        g.fillText(p.points > 0 ? `+${p.points}` : "−100", p.x * w, p.y * h - dt * 40);
         g.globalAlpha = 1;
       }
       raf = requestAnimationFrame(loop);
@@ -116,7 +108,7 @@ export function FruitStage({ room, act, getNow, ownCount }: { room: GameRoom; ac
   const tryHit = (nx: number, ny: number) => {
     const c = canvasRef.current!;
     const w = c.clientWidth, h = c.clientHeight;
-    const R = Math.min(w, h) * 0.075 * 1.25;
+    const baseRadius = Math.min(w, h) * 0.075;
     const now = getNow();
     const { startsAt, seed } = params.current;
     const el = now - startsAt;
@@ -125,16 +117,14 @@ export function FruitStage({ room, act, getNow, ownCount }: { room: GameRoom; ac
       const age = el - i * FRUIT_INTERVAL;
       if (age < 0 || age > FRUIT_LIFE || sliced.current.has(i)) continue;
       const p = fruitPos(i, seed, age);
+      const f = fruitFor(i, seed), R = baseRadius * f.radius * 1.15;
       if (Math.hypot((p.x - nx) * w, (p.y - ny) * h) < R) {
         sliced.current.set(i, { t: now, angle: Math.random() * Math.PI });
-        pops.current.push({ x: p.x, y: p.y, t: now });
-        sfx.slice();
-        setCombo((c) => c + 1);
+        if (f.points < 0) sfx.bad(); else sfx.slice();
         void actRef.current({ action: "slice", target: i }).then((updated) => {
           if (!updated) {
             sliced.current.delete(i);
-            setCombo((value) => Math.max(0, value - 1));
-          }
+          } else pops.current.push({ x: p.x, y: p.y, t: getNow(), points: f.points });
         });
       }
     }
@@ -147,6 +137,12 @@ export function FruitStage({ room, act, getNow, ownCount }: { room: GameRoom; ac
 
   return (
     <div className="relative">
+      <ul data-testid="fruit-points-legend" aria-label="Points par fruit et pénalité du piment" className="mb-3 flex flex-wrap gap-2">
+        {FRUIT_TYPES.map(f => <li key={f.kind} className={`rounded-full border px-2 py-1 text-xs ${f.points < 0 ? "border-red-600 bg-red-50 text-red-800" : "border-foreground/20 bg-card"}`}>
+          {f.name} <strong>{f.points > 0 ? "+" : "−"}{Math.abs(f.points)}</strong>
+        </li>)}
+      </ul>
+      <div className="relative">
       <canvas
         ref={canvasRef}
         data-testid="canvas-fruit"
@@ -169,8 +165,10 @@ export function FruitStage({ room, act, getNow, ownCount }: { room: GameRoom; ac
         onPointerUp={() => (down.current = false)}
         onPointerCancel={() => (down.current = false)}
       />
-      <div className="pointer-events-none absolute left-3 top-3 rounded-full border-2 border-foreground bg-card px-3 py-1 font-mono text-sm font-bold">
-        Tranchés : {Math.max(combo, ownCount)}
+      <div className="pointer-events-none absolute inset-x-3 top-3 flex flex-wrap justify-between gap-2">
+        <span data-testid="text-fruit-score" className="rounded-full border-2 border-foreground bg-card px-3 py-1 font-mono text-sm font-bold">Score : {ownScore} pts</span>
+        <span className="rounded-full border-2 border-red-700 bg-red-50 px-2 py-1 text-sm font-bold text-red-800">Piment : −100</span>
+      </div>
       </div>
       <p className="mt-2 text-center text-sm text-muted-foreground">Cliquez ou glissez à travers les fruits (souris maintenue ou doigt).</p>
     </div>

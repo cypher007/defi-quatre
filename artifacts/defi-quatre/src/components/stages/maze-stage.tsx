@@ -5,6 +5,7 @@ import { PLAYER_COLORS } from "@/lib/game";
 import { PigeonSvg } from "@/components/brand";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, KeyRound } from "lucide-react";
 import { sfx } from "@/lib/sound";
+import { mazeScore } from "@workspace/game-rules";
 
 type Dir = "up" | "down" | "left" | "right";
 const KEY_POS = [13, 1];
@@ -15,7 +16,7 @@ const KEYMAP: Record<string, Dir> = {
   w: "up", z: "up", s: "down", a: "left", q: "left", d: "right",
 };
 
-export function MazeStage({ room, me, act }: { room: GameRoom; me: GamePlayer; act: Act }) {
+export function MazeStage({ room, me, act, getNow }: { room: GameRoom; me: GamePlayer; act: Act; getNow: () => number }) {
   const hasKey = me.hasKey;
   const [pos, setPos] = useState<[number, number]>([me.position[0] ?? 1, me.position[1] ?? 1]);
   const [bump, setBump] = useState(0);
@@ -176,6 +177,10 @@ export function MazeStage({ room, me, act }: { room: GameRoom; me: GamePlayer; a
         </div>
         <p className="mt-3 rounded-xl bg-accent p-3 text-sm font-semibold">Glissez le doigt ou la souris pour guider votre pigeon. Maintenez dans une direction pour avancer, sans traverser les murs.</p>
         <p className="mt-3 text-sm text-muted-foreground">Flèches, WASD, ZQSD et boutons ci-dessous également disponibles. La cage ne s'ouvre qu'avec la clé. Plus vous êtes rapide, plus vous marquez.</p>
+        <p className="mt-3 rounded-xl border-2 border-foreground bg-card p-3 font-mono text-sm font-bold" data-testid="text-maze-reward">
+          {escaped ? "Points gagnés" : "Gain si vous terminez maintenant"} : {escaped ? me.scores[3] : getNow() >= room.endsAt ? 0 : mazeScore(getNow() - room.startsAt)} pts
+          <span className="mt-1 block font-sans text-xs font-normal">45 secondes maximum · bonus réduit de 40 points par seconde.</span>
+        </p>
         <div className="mt-4 grid grid-cols-3 gap-2 no-touch" aria-label="Pavé directionnel">
           <span />
           <PadButton dir="up" onMove={move} icon={<ArrowUp />} />

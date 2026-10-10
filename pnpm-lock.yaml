@@ -177,6 +177,9 @@ importers:
       '@workspace/db':
         specifier: workspace:*
         version: link:../../lib/db
+      '@workspace/game-rules':
+        specifier: workspace:*
+        version: link:../../lib/game-rules
       '@workspace/integrations-openai-ai-server':
         specifier: workspace:*
         version: link:../../lib/integrations-openai-ai-server
@@ -346,6 +349,9 @@ importers:
       '@workspace/api-client-react':
         specifier: workspace:*
         version: link:../../lib/api-client-react
+      '@workspace/game-rules':
+        specifier: workspace:*
+        version: link:../../lib/game-rules
       class-variance-authority:
         specifier: 'catalog:'
         version: 0.7.1
@@ -644,6 +650,8 @@ importers:
       drizzle-kit:
         specifier: ^0.31.10
         version: 0.31.10
+
+  lib/game-rules: {}
 
   lib/integrations-openai-ai-server:
     dependencies:

@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { makeRoom, makePlayer, applyAction, tick, dartScore, view, durations } from "./game-engine";
 import type { Question } from "./game-types";
+import { FRUIT_TYPES, fruitFor, MAZE_DURATION_MS, mazeScore } from "@workspace/game-rules";
+import { RoomActionResponse } from "@workspace/api-zod";
 
 const quiz:Question[]=Array.from({length:10},(_,i)=>({text:`Question ${i}`,options:["a","b","c","d"],category:"Test",correct:i%4,explanation:"Explication"}));
 
@@ -20,11 +22,49 @@ test("Tous prêts, hôte seulement, compte à rebours commun",()=>{
 test("Fruits: points et déduplication, cibles expirées rejetées",()=>{
   const room=makeRoom("Solo",true,quiz,"a"),p=room.players[0]!,now=Date.now();
   room.phase="playing";room.startsAt=now;room.endsAt=now+35000;
+  room.seed=0;
   applyAction(room,p,{action:"slice",target:0},now+100);
   applyAction(room,p,{action:"slice",target:0},now+200);
-  assert.equal(p.scores[0],10);
+  assert.equal(p.scores[0],100);
   assert.throws(()=>applyAction(room,p,{action:"slice",target:1},now));
   assert.throws(()=>applyAction(room,p,{action:"slice",target:0},now+2000));
+});
+test("Fruits: barème de chaque type, tailles distinctes, piment négatif dédupliqué et score public",()=>{
+  assert.deepEqual(FRUIT_TYPES.map(f=>f.points),[100,50,150,20,80,120,-100]);
+  assert.ok(new Set(FRUIT_TYPES.map(f=>f.radius)).size>=5);
+  for(let seed=0;seed<FRUIT_TYPES.length;seed++){
+    const room=makeRoom("Solo",true,quiz,"a"),p=room.players[0]!,now=Date.now();
+    room.seed=seed;room.phase="playing";room.startsAt=now;room.endsAt=now+durations[0]!;
+    applyAction(room,p,{action:"slice",target:0},now+100);
+    applyAction(room,p,{action:"slice",target:0},now+200);
+    assert.equal(p.scores[0],fruitFor(0,seed).points);
+    const publicRoom=RoomActionResponse.parse(view(room,now+200));
+    assert.equal(publicRoom.players[0]!.total,fruitFor(0,seed).points);
+    assert.equal(p.slices.length,1);
+  }
+});
+test("Labyrinthe: 45 secondes, récompense décroissante, limite stricte et libération unique",()=>{
+  const gains:number[]=[];
+  for(const elapsed of [5000,15000,30000,44000]){
+    const room=makeRoom("Solo",true,quiz,"a"),p=room.players[0]!,now=Date.now();
+    room.phase="playing";room.stage=3;room.startsAt=now;room.endsAt=now+MAZE_DURATION_MS;
+    p.key=true;p.position=[12,13];
+    applyAction(room,p,{action:"move",direction:"right"},now+elapsed);
+    assert.equal(p.escaped,true);
+    assert.equal(p.scores[3],mazeScore(elapsed));
+    const score=p.scores[3]!;
+    applyAction(room,p,{action:"move",direction:"left"},now+elapsed+100);
+    assert.equal(p.scores[3],score);
+    gains.push(score);
+  }
+  assert.deepEqual(gains,[1800,1400,800,240]);
+  const room=makeRoom("Solo",true,quiz,"a"),p=room.players[0]!,now=Date.now();
+  room.phase="playing";room.stage=3;room.startsAt=now;room.endsAt=now+70000;
+  tick(room,now+MAZE_DURATION_MS);
+  assert.equal(room.endsAt,now+45000);
+  assert.equal(room.phase,"results");
+  assert.equal(p.scores[3],0);
+  assert.throws(()=>applyAction(room,p,{action:"move",direction:"right"},now+45000));
 });
 test("Quiz: réponses privées avant échéance, bonne réponse + vitesse",()=>{
   const room=makeRoom("Solo",true,quiz,"a"),p=room.players[0]!,now=Date.now();
@@ -75,7 +115,7 @@ test("Labyrinthes générés: clé et cage accessibles, sortie avec clé obligat
     }
     assert.ok(reachable.has("13,1"));assert.ok(reachable.has("13,13"));
     const p=room.players[0]!,now=Date.now();
-    room.phase="playing";room.stage=3;room.startsAt=now;room.endsAt=now+70000;
+    room.phase="playing";room.stage=3;room.startsAt=now;room.endsAt=now+MAZE_DURATION_MS;
     // Pick an open neighbor of the cage (perfect maze guarantees at least one).
     if(room.maze[13]![12]==="0"){p.position=[12,13];applyAction(room,p,{action:"move",direction:"right"},now+1000);}
     else {p.position=[13,12];applyAction(room,p,{action:"move",direction:"down"},now+1000);}
@@ -83,7 +123,7 @@ test("Labyrinthes générés: clé et cage accessibles, sortie avec clé obligat
     p.key=true;p.lastAction=0;
     if(room.maze[13]![12]==="0"){p.position=[12,13];applyAction(room,p,{action:"move",direction:"right"},now+2000);}
     else {p.position=[13,12];applyAction(room,p,{action:"move",direction:"down"},now+2000);}
-    assert.equal(p.escaped,true);assert.equal(p.scores[3],984);
+    assert.equal(p.escaped,true);assert.equal(p.scores[3],1920);
   }
 });
 test("Résultats après chaque étape, final et revanche remettent les scores à zéro",()=>{

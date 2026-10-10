@@ -40,7 +40,9 @@ Tournoi arcade en français, solo ou jusqu’à quatre joueurs en ligne : fruits
 
 - Home, invitation links/codes, readiness lobby, shared countdown, live scores, stage rankings, final scores, replay/rematch and rules.
 - All players receive the same quiz, fruit sequence and maze within a room. A rematch prepares a fresh quiz and maze.
-- Four stages: 35s fruit; ten 10s quiz questions; 45s for ten darts; 70s maze (key first, then cage).
+- Four stages: 35s fruit; ten 10s quiz questions; 45s for ten darts; 45s maze (key first, then cage).
+- Fruits: banana 100, apple 50, grapes 150, watermelon 20, orange 80, strawberry 120; chili subtracts 100 and can make scores negative. Different fruit sizes affect hit areas. The server and browser share deterministic types, sizes and points.
+- Maze: faster liberation earns more points, up to 2000 minus 40 per elapsed second (rounded), minimum 200; no liberation earns zero.
 - Quiz: 100 points for a correct answer plus a time-based bonus up to 900 points; incorrect and missing answers get zero.
 - Darts: hold the mouse button/finger, aim and release; arrows aim with keyboard, release Space/Enter to throw. The server scores the aimed location.
 - Maze: guide the player's pigeon by dragging/holding a finger or mouse toward adjacent cells; keyboard and directional pad remain supported. Walls and the key requirement remain server-authoritative.
@@ -50,12 +52,17 @@ Tournoi arcade en français, solo ou jusqu’à quatre joueurs en ligne : fruits
 - The game must be interactive and online multiplayer, accept up to four players, and show a ranking after every stage.
 - Keep the entire experience in French, including commands and scoring help.
 - The AI quiz must cover sports only, across multiple disciplines. Preserve ten questions, ten seconds per question, and the speed-based scoring. Never replace questions during an ongoing quiz.
+- Quiz questions must not reveal their correct answer in the wording. The user wants interesting questions about players, dated records, trophies, national football teams and concrete rules, rather than elementary definitions or equipment trivia.
 - Gifts are virtual, as the user confirmed: reward the first two in four-player rankings and only the winner in two-player rankings, at each stage and at the final podium. No monetary value or score bonuses.
 - Enable sound effects, background music, transition jingles and applause after every stage. Respect browser autoplay rules and the player's saved mute choice.
 
 ## Gotchas
 
 - AI generation uses billable Replit credits and can take longer on the first room.
+- Reject answer leaks, duplicate choices/questions and elementary quiz templates before caching. Content validation has up to three generation attempts with feedback; the AI batch helper's retries only cover rate limits.
+- An independent AI audit must also approve factual accuracy, self-contained wording, plausible choices and exactly one correct answer before caching. Mark approved questions with the internal quality version so old rooms are upgraded before the quiz, never mid-round. AI review reduces errors but is not external source verification.
+- Ground generated quiz questions in stable reference facts rather than inventing statistics. **Why:** a structurally valid test series contained false premises, tied scorers and missing context; JSON validation alone did not catch these.
+- Calibrate the audit for sports trivia: recalling a dated result, athlete or trophy is the requested challenge, not grounds for rejection. Bound the complete generation/audit to 105 seconds so a failure returns JSON before the observed 120-second preview request timeout.
 - API responses must omit session hashes and unrevealed quiz answers.
 - Publish the frontend and API together; a static-only frontend cannot provide online rooms.
 - Development schema changes are applied to managed production through Replit publishing, not startup DDL.

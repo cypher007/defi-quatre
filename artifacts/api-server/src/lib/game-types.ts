@@ -4,6 +4,7 @@ export interface Question {
   category: string;
   correct: number;
   explanation: string;
+  qualityVersion?: number;
 }
 export interface Player {
   id: string;

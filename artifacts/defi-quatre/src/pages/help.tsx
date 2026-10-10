@@ -6,10 +6,10 @@ import { ArrowLeft } from "lucide-react";
 const RULES = [
   {
     how: "Des fruits jaillissent du bas de l'écran toutes les 0,55 s et retombent en 1,8 s. Cliquez dessus ou glissez à travers (souris maintenue ou doigt).",
-    score: "10 points par fruit tranché. Chaque fruit ne compte qu'une fois et seulement tant qu'il est en l'air.",
+    score: "Banane : +100 ; pomme : +50 ; raisins : +150 ; pastèque : +20 ; orange : +80 ; fraise : +120. Piment : −100 points ! Les fruits ont des tailles différentes. Chaque cible ne compte qu'une fois et seulement en l'air. Le score peut devenir négatif.",
   },
   {
-     how: "10 questions générées par l’IA uniquement sur le sport : règles, athlètes, équipements, compétitions et histoire sportive, avec plusieurs disciplines représentées. 10 secondes par question. Choisissez une réponse au clic ou avec les touches 1-4 / A-D. Une seule réponse par question, impossible de changer.",
+     how: "10 questions sportives générées par l’IA sur les joueurs et joueuses, records datés, trophées, sélections nationales de football et règles en situation. Quatre choix plausibles, sans donner la bonne réponse dans l’énoncé. 10 secondes par question. Choisissez au clic ou avec les touches 1-4 / A-D. Une seule réponse, impossible de changer.",
      score: "100 points par bonne réponse, plus un bonus de rapidité qui décroît de 900 à 0 points en 10 secondes. Une réponse immédiate vaut 1000 points, après 5 secondes elle vaut 550 points. Mauvaise réponse ou absence de réponse : 0. La correction s'affiche après chaque question.",
   },
   {
@@ -18,7 +18,7 @@ const RULES = [
   },
   {
      how: "Guidez votre pigeon en glissant le doigt ou la souris sur le labyrinthe : maintenez dans la direction souhaitée pour avancer. Un clic sur une case voisine déplace aussi le pigeon. Les murs bloquent le passage. Les flèches, WASD, ZQSD et le pavé tactile restent disponibles. Ramassez la clé en haut à droite, puis rejoignez la cage en bas à droite pour libérer son compagnon.",
-    score: "1000 points moins 8 points par seconde écoulée, minimum 100 points si vous libérez le pigeon.",
+    score: "45 secondes maximum. Libérer le pigeon rapporte jusqu’à 2000 points : le gain diminue de 40 points par seconde écoulée, arrondi au point le plus proche (15 s : 1400 ; 30 s : 800), minimum 200. Sans libération avant la fin : 0 point.",
   },
 ];
 

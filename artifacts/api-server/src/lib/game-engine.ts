@@ -1,9 +1,10 @@
 import { createHash, randomBytes, randomInt, randomUUID } from "node:crypto";
 import type { Room, Player, Question } from "./game-types";
 import { GameError } from "./game-types";
+import { fruitFor, FRUIT_INTERVAL, FRUIT_LIFE, MAZE_DURATION_MS, mazeScore } from "@workspace/game-rules";
 
 export const QUIZ_QUESTION_MS = 10000;
-export const durations = [35000, 10 * QUIZ_QUESTION_MS, 45000, 70000];
+export const durations = [35000, 10 * QUIZ_QUESTION_MS, 45000, MAZE_DURATION_MS];
 export const hash = (token: string) => createHash("sha256").update(token).digest("hex");
 export const makeToken = () => randomBytes(32).toString("hex");
 export const makeCode = () => Array.from({ length: 6 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[randomInt(32)]).join("");
@@ -38,6 +39,7 @@ export function makeRoom(nickname: string, solo: boolean, quiz: Question[], toke
 export function tick(room: Room, now: number) {
   // Apply the shorter quiz clock to rooms already open when the rules change.
   if (room.stage===1 && ["countdown","playing"].includes(room.phase)) room.endsAt=room.startsAt+durations[1]!;
+  if (room.stage===3 && ["countdown","playing"].includes(room.phase)) room.endsAt=room.startsAt+MAZE_DURATION_MS;
   if (room.phase==="countdown" && now>=room.startsAt) room.phase="playing";
   if (room.phase==="playing" && (now>=room.endsAt ||
     (room.stage===2 && room.players.every(p=>p.darts.length===10)) ||
@@ -112,9 +114,9 @@ export function applyAction(room: Room, p:Player, input:Action, now:number) {
   const elapsed=now-room.startsAt;
   if(action==="slice" && room.stage===0) {
     const i=input.target;
-    if(i===undefined || !Number.isInteger(i) || i<0 || i>=64 || elapsed-i*550<0 || elapsed-i*550>1800) throw new GameError("Ce fruit n’est plus à portée.",409);
+    if(i===undefined || !Number.isInteger(i) || i<0 || i>=Math.ceil(durations[0]!/FRUIT_INTERVAL) || elapsed-i*FRUIT_INTERVAL<0 || elapsed-i*FRUIT_INTERVAL>FRUIT_LIFE) throw new GameError("Ce fruit n’est plus à portée.",409);
     if(p.slices.includes(i)) return;
-    p.slices.push(i); p.scores[0]!+=10;
+    p.slices.push(i); p.scores[0]!+=fruitFor(i,room.seed).points;
   } else if(action==="answer" && room.stage===1) {
     const q=Math.floor(elapsed/QUIZ_QUESTION_MS);
     if(input.question!==q || input.answer===undefined) throw new GameError("Cette question est terminée.",409);
@@ -140,7 +142,7 @@ export function applyAction(room: Room, p:Player, input:Action, now:number) {
     if(room.maze[y]?.[x]==="0") {
       p.position=[x,y];
       if(x===13 && y===1) p.key=true;
-      if(x===13 && y===13 && p.key) {p.escaped=true; p.scores[3]=Math.max(100,1000-Math.floor(elapsed/1000)*8);}
+      if(x===13 && y===13 && p.key) {p.escaped=true; p.scores[3]=mazeScore(elapsed);}
     }
     p.lastAction=now;
   } else throw new GameError("Action indisponible dans cette épreuve.");

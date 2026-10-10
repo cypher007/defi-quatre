@@ -156,7 +156,7 @@ function Podium({ rows, meId, field }: { rows: { p: GamePlayer; i: number; v: nu
               <span className="font-mono font-bold">{r.v} <span className="text-xs opacity-60">{field}</span></span>
             </div>
             <div className="mt-1 h-3 overflow-hidden rounded-full border-2 border-foreground bg-card">
-              <div className="h-full origin-left transition-transform duration-700" style={{ transform: `scaleX(${r.v / max})`, background: PLAYER_COLORS[r.i % 4] }} />
+              <div className="h-full origin-left transition-transform duration-700" style={{ transform: `scaleX(${Math.max(0, r.v / max)})`, background: PLAYER_COLORS[r.i % 4] }} />
             </div>
           </div>
         </li>
