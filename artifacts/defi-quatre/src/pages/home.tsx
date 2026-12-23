@@ -83,7 +83,7 @@ export default function Home() {
           <p className="font-mono text-sm uppercase tracking-widest text-secondary">Tournoi d'arcade entre amis</p>
           <h1 className="mt-3 font-display text-[clamp(3rem,9vw,6.5rem)] font-extrabold leading-[0.88] text-3d">
             Quatre épreuves.<br />
-            <span className="text-primary">Un seul</span> vainqueur.
+            <span className="text-primary">1 seul</span> vainqueur.
           </h1>
           <p className="mt-5 max-w-lg text-lg text-muted-foreground">
             Tranchez des fruits, répondez au quiz, visez juste aux fléchettes, puis libérez le pigeon du labyrinthe. Seul ou jusqu'à 4, mêmes défis pour tous.
@@ -98,7 +98,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="ticket rise relative p-6" style={{ animationDelay: "100ms" }}>
+        <section className="ticket rise relative p-6 bg-[#181f80e8]" style={{ animationDelay: "100ms" }}>
           <div className="absolute -right-4 -top-8 bob"><PigeonSvg size={72} /></div>
           <label htmlFor="nick" className="font-mono text-xs uppercase tracking-widest">Votre pseudo</label>
           <div className="mt-2 flex items-center gap-2 well rounded-2xl px-3">
@@ -142,7 +142,7 @@ export default function Home() {
 
           <div className="my-6 flex items-center gap-3 text-xs uppercase tracking-widest opacity-50"><span className="h-px flex-1 bg-foreground" />ou<span className="h-px flex-1 bg-foreground" /></div>
 
-          <form onSubmit={(e) => { e.preventDefault(); doJoin(); }} className="space-y-3">
+          <form onSubmit={(e) => { e.preventDefault(); doJoin(); }} className="space-y-3 bg-[#b271bde3]">
             <label htmlFor="code" className="font-mono text-xs uppercase tracking-widest">Rejoindre un salon</label>
             <div className="flex gap-2">
               <input
