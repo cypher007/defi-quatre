@@ -6,9 +6,9 @@ import { MiniScoreboard, TimerBar } from "@/components/scoreboard";
 import { Countdown, FinalResults, Lobby, StageResults } from "@/components/phases";
 import { FruitStage } from "@/components/stages/fruit-stage";
 import { QuizStage } from "@/components/stages/quiz-stage";
-import { DartsStage } from "@/components/stages/darts-stage";
-import { MazeStage } from "@/components/stages/maze-stage";
-import { STAGES, clearSession, errorMessage, errorStatus } from "@/lib/game";
+import { DishStage } from "@/components/stages/dish-stage";
+import { PuzzleStage } from "@/components/stages/puzzle-stage";
+import { STAGES, assetUrl, clearSession, errorMessage, errorStatus } from "@/lib/game";
 import { sfx, setAudioScene } from "@/lib/sound";
 import type { AudioScene } from "@/lib/music";
 import { AlertTriangle, RefreshCw, WifiOff } from "lucide-react";
@@ -35,10 +35,15 @@ export default function RoomPage() {
   }, [room?.phase, room]);
   useEffect(() => {
     if (!room) return;
-    const stages: AudioScene[] = ["fruits", "quiz", "darts", "maze"];
+    const stages: AudioScene[] = ["fruits", "quiz", "dishes", "puzzle"];
     setAudioScene(room.phase === "playing" ? stages[room.stage] : room.phase === "finished" ? "final" : room.phase);
   }, [room?.stage, room?.phase]);
   useEffect(() => () => setAudioScene("lobby"), []);
+  // Load the photos ahead of time: each dish only stays 5 seconds.
+  const photos = room && [...room.dishes.map((d) => d.image), room.puzzle.image].join("|");
+  useEffect(() => {
+    photos?.split("|").forEach((path) => { new Image().src = assetUrl(path); });
+  }, [photos]);
 
   const leave = async () => {
     await act({ action: "leave" });
@@ -129,8 +134,8 @@ export default function RoomPage() {
           <TimerBar remaining={remaining} total={stage.duration} color={stage.color} />
           {room.stage === 0 && <FruitStage room={room} act={act} getNow={getNow} ownScore={me.scores[0] ?? 0} />}
           {room.stage === 1 && <QuizStage room={room} me={me} act={act} now={now} />}
-          {room.stage === 2 && <DartsStage room={room} me={me} act={act} getNow={getNow} />}
-          {room.stage === 3 && <MazeStage room={room} me={me} act={act} getNow={getNow} />}
+          {room.stage === 2 && <DishStage room={room} me={me} act={act} now={now} />}
+          {room.stage === 3 && <PuzzleStage room={room} me={me} act={act} getNow={getNow} />}
         </div>
       )}
       {room.phase === "results" && <StageResults key={room.stage} room={room} me={me} act={act} />}

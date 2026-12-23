@@ -1,7 +1,7 @@
 import { AudioSynth, midi } from "./audio-synth";
 
-export type AudioScene = "lobby" | "countdown" | "fruits" | "quiz" | "darts" | "maze" | "results" | "final";
-const TEMPO: Record<AudioScene, number> = { lobby: 108, countdown: 132, fruits: 132, quiz: 112, darts: 100, maze: 96, results: 120, final: 132 };
+export type AudioScene = "lobby" | "countdown" | "fruits" | "quiz" | "dishes" | "puzzle" | "results" | "final";
+const TEMPO: Record<AudioScene, number> = { lobby: 108, countdown: 132, fruits: 132, quiz: 112, dishes: 100, puzzle: 96, results: 120, final: 132 };
 const ROOTS = [60, 57, 65, 67];
 const MELODY = [12, 16, 19, 16, 14, 19, 21, 19, 12, 19, 16, 14, 12, 16, 19, 24];
 
@@ -49,7 +49,7 @@ export class ArcadeMusic {
       }
       if (i % 8 === 4) s.noise(at, .11, .12, bus);
       if (i % 2 === 0) s.noise(at, .016, -.25, bus);
-      const sparse = this.scene === "quiz" || this.scene === "maze" || this.scene === "darts";
+      const sparse = this.scene === "quiz" || this.scene === "puzzle" || this.scene === "dishes";
       if (i % (sparse ? 4 : 2) === 0) {
         const raw = MELODY[Math.floor(i / 2) % MELODY.length];
         const offset = root === 57 && (raw % 12 === 4 || raw % 12 === 9) ? raw - 1 : raw;

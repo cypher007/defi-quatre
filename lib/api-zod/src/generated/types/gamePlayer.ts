@@ -5,7 +5,6 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import type { DartHit } from './dartHit';
 
 export interface GamePlayer {
   id: string;
@@ -14,9 +13,8 @@ export interface GamePlayer {
   connected: boolean;
   scores: number[];
   total: number;
-  darts: DartHit[];
+  guesses: number[];
   answers: number[];
-  position: number[];
-  escaped: boolean;
-  hasKey: boolean;
+  tiles: number[];
+  solved: boolean;
 }

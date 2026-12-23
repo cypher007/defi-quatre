@@ -8,13 +8,13 @@
 
 export * from './actionInput';
 export * from './actionInputAction';
-export * from './actionInputDirection';
-export * from './dartHit';
+export * from './dish';
 export * from './gamePlayer';
 export * from './gameRoom';
 export * from './gameRoomPhase';
 export * from './gameSession';
 export * from './healthStatus';
 export * from './joinInput';
+export * from './puzzle';
 export * from './quizQuestion';
 export * from './roomInput';

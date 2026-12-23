@@ -38,18 +38,8 @@ export const ActionInputAction = {
   leave: 'leave',
   slice: 'slice',
   answer: 'answer',
-  dart: 'dart',
-  move: 'move',
-} as const;
-
-export type ActionInputDirection = typeof ActionInputDirection[keyof typeof ActionInputDirection];
-
-
-export const ActionInputDirection = {
-  up: 'up',
-  down: 'down',
-  left: 'left',
-  right: 'right',
+  guess: 'guess',
+  swap: 'swap',
 } as const;
 
 export interface ActionInput {
@@ -68,16 +58,15 @@ export interface ActionInput {
      */
   question?: number;
   /**
-     * @minimum -1.25
-     * @maximum 1.25
+     * @minimum 0
+     * @maximum 8
      */
-  x?: number;
+  from?: number;
   /**
-     * @minimum -1.25
-     * @maximum 1.25
+     * @minimum 0
+     * @maximum 8
      */
-  y?: number;
-  direction?: ActionInputDirection;
+  to?: number;
 }
 
 export type GameRoomPhase = typeof GameRoomPhase[keyof typeof GameRoomPhase];
@@ -91,12 +80,6 @@ export const GameRoomPhase = {
   finished: 'finished',
 } as const;
 
-export interface DartHit {
-  x: number;
-  y: number;
-  score: number;
-}
-
 export interface GamePlayer {
   id: string;
   nickname: string;
@@ -104,11 +87,10 @@ export interface GamePlayer {
   connected: boolean;
   scores: number[];
   total: number;
-  darts: DartHit[];
+  guesses: number[];
   answers: number[];
-  position: number[];
-  escaped: boolean;
-  hasKey: boolean;
+  tiles: number[];
+  solved: boolean;
 }
 
 export interface QuizQuestion {
@@ -117,6 +99,19 @@ export interface QuizQuestion {
   category: string;
   correct?: number;
   explanation?: string;
+}
+
+export interface Dish {
+  image: string;
+  options: string[];
+  name?: string;
+  correct?: number;
+}
+
+export interface Puzzle {
+  image: string;
+  name: string;
+  category: string;
 }
 
 export interface GameRoom {
@@ -131,7 +126,8 @@ export interface GameRoom {
   endsAt: number;
   quiz: QuizQuestion[];
   quizSource: string;
-  maze: string[];
+  dishes: Dish[];
+  puzzle: Puzzle;
   seed: number;
   questionIndex: number;
 }

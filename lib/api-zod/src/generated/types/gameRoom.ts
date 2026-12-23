@@ -5,8 +5,10 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { Dish } from './dish';
 import type { GamePlayer } from './gamePlayer';
 import type { GameRoomPhase } from './gameRoomPhase';
+import type { Puzzle } from './puzzle';
 import type { QuizQuestion } from './quizQuestion';
 
 export interface GameRoom {
@@ -21,7 +23,8 @@ export interface GameRoom {
   endsAt: number;
   quiz: QuizQuestion[];
   quizSource: string;
-  maze: string[];
+  dishes: Dish[];
+  puzzle: Puzzle;
   seed: number;
   questionIndex: number;
 }

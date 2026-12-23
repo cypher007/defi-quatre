@@ -4,7 +4,20 @@ export interface Question {
   category: string;
   correct: number;
   explanation: string;
+  region?: string;
   qualityVersion?: number;
+}
+export interface Dish {
+  image: string;
+  name: string;
+  options: string[];
+  correct: number;
+}
+export interface Puzzle {
+  image: string;
+  name: string;
+  category: string;
+  start: number[];
 }
 export interface Player {
   id: string;
@@ -13,12 +26,11 @@ export interface Player {
   ready: boolean;
   lastSeen: number;
   scores: number[];
-  darts: { x: number; y: number; score: number }[];
+  guesses: number[];
   answers: number[];
   slices: number[];
-  position: number[];
-  escaped: boolean;
-  key: boolean;
+  tiles: number[];
+  solved: boolean;
   lastAction: number;
 }
 export interface Room {
@@ -32,7 +44,8 @@ export interface Room {
   endsAt: number;
   quiz: Question[];
   quizSource: string;
-  maze: string[];
+  dishes: Dish[];
+  puzzle: Puzzle;
   seed: number;
 }
 export class GameError extends Error {

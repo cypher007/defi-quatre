@@ -4,15 +4,18 @@ import { WifiOff } from "lucide-react";
 
 export function MiniScoreboard({ room, meId, stage }: { room: GameRoom; meId: string; stage: number }) {
   const sorted = room.players.map((p, i) => ({ p, i })).sort((a, b) => b.p.total - a.p.total);
+  // Keep the game visible on phones: with a big room, show the top three and yourself.
+  const shown = sorted.map((entry, rank) => ({ ...entry, rank })).filter(({ p, rank }) => sorted.length <= 4 || rank < 3 || p.id === meId);
   return (
     <ol className="flex flex-wrap gap-2" data-testid="list-scoreboard">
-      {sorted.map(({ p, i }) => (
+      {shown.map(({ p, i, rank }) => (
         <li
           key={p.id}
           data-testid={`score-player-${p.id}`}
           className={`flex items-center gap-2 knob rounded-full px-3 py-1 text-sm ${p.id === meId ? "knob-accent" : ""}`}
         >
-          <span className="h-3 w-3 rounded-full border border-foreground" style={{ background: PLAYER_COLORS[i % 4] }} />
+          <span className="h-3 w-3 rounded-full border border-foreground" style={{ background: PLAYER_COLORS[i % PLAYER_COLORS.length] }} />
+          {sorted.length > 4 && <span className="font-mono text-xs">{rank + 1}.</span>}
           <span className="max-w-[7rem] truncate font-semibold">{p.nickname}</span>
           {!p.connected && <WifiOff size={12} aria-label="déconnecté" />}
           <span className="font-mono text-xs opacity-70">+{p.scores[stage] ?? 0}</span>

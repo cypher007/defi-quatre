@@ -6,8 +6,9 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export interface DartHit {
-  x: number;
-  y: number;
-  score: number;
+export interface Dish {
+  image: string;
+  options: string[];
+  name?: string;
+  correct?: number;
 }

@@ -43,7 +43,7 @@ class FakeAudio {
 }
 const audio = (f: FakeAudio) => f as unknown as AudioContext;
 
-test("Cadeaux: deux premiers à quatre joueurs, seul gagnant à deux, aucun à un ou trois", () => {
+test("Cadeaux: deux premiers dès quatre joueurs, seul gagnant à deux, aucun à un ou trois", () => {
   const players = [100, 400, 200, 300].map((score, i) => ({ id: `${i}`, nickname: `J${i}`, score }));
   assert.deepEqual(getVirtualGifts(players).map(g => g.player.id), ["1", "3"]);
   assert.equal(getVirtualGifts(players)[0].title, "Trophée Champion");
@@ -51,6 +51,8 @@ test("Cadeaux: deux premiers à quatre joueurs, seul gagnant à deux, aucun à u
   assert.deepEqual(getVirtualGifts(players.slice(0, 2)).map(g => g.player.id), ["1"]);
   assert.equal(getVirtualGifts(players.slice(0, 1)).length, 0);
   assert.equal(getVirtualGifts(players.slice(0, 3)).length, 0);
+  const ten = Array.from({ length: 10 }, (_, i) => ({ id: `${i}`, nickname: `J${i}`, score: i * 10 }));
+  assert.deepEqual(getVirtualGifts(ten).map(g => g.player.id), ["9", "8"]);
   assert.deepEqual(players.map(p => p.score), [100, 400, 200, 300]);
   assert.deepEqual(getVirtualGifts(players.map(p => ({ ...p, score: 0 }))).map(g => g.player.id), ["0", "1"]);
 });

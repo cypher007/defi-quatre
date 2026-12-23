@@ -6,7 +6,6 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { ActionInputAction } from './actionInputAction';
-import type { ActionInputDirection } from './actionInputDirection';
 
 export interface ActionInput {
   token: string;
@@ -24,14 +23,13 @@ export interface ActionInput {
      */
   question?: number;
   /**
-     * @minimum -1.25
-     * @maximum 1.25
+     * @minimum 0
+     * @maximum 8
      */
-  x?: number;
+  from?: number;
   /**
-     * @minimum -1.25
-     * @maximum 1.25
+     * @minimum 0
+     * @maximum 8
      */
-  y?: number;
-  direction?: ActionInputDirection;
+  to?: number;
 }

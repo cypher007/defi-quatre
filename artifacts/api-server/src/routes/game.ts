@@ -2,7 +2,8 @@ import { Router, type IRouter } from "express";
 import { pool } from "@workspace/db";
 import { CreateRoomBody, CreateRoomResponse, JoinRoomBody, JoinRoomResponse, GetRoomParams, GetRoomResponse, RoomActionParams, RoomActionBody, RoomActionResponse } from "@workspace/api-zod";
 import { applyAction, hash, makePlayer, makeRoom, makeToken, tick, view } from "../lib/game-engine";
-import { generateQuiz, isSportsQuiz } from "../lib/game-quiz";
+import { MAX_PLAYERS } from "@workspace/game-rules";
+import { generateQuiz, isCurrentQuiz } from "../lib/game-quiz";
 import type { Room } from "../lib/game-types";
 import { GameError } from "../lib/game-types";
 
@@ -15,7 +16,7 @@ router.use("/game", (req,res,next)=>{
     const key=req.ip??"unknown",now=Date.now(),old=attempts.get(key);
     const value=old && now-old.time<60000?old:{time:now,count:0};
     value.count++;attempts.set(key,value);
-    if(value.count>12) {res.status(429).json({error:"Trop de tentatives. Patientez une minute."});return;}
+    if(value.count>30) {res.status(429).json({error:"Trop de tentatives. Patientez une minute."});return;}
     if(attempts.size>10000) for(const [ip,item] of attempts) if(now-item.time>60000) attempts.delete(ip);
   }
   next();
@@ -64,7 +65,7 @@ router.post("/game/join",async(req,res):Promise<void>=>{
   const room=await transact(parsed.data.code,(r,now)=>{
     if(r.solo) throw new GameError("Ce salon est réservé au mode solo.");
     if(r.phase!=="lobby") throw new GameError("La partie a commencé. Attendez la revanche.",409);
-    if(r.players.length>=4) throw new GameError("Le salon est complet (4 joueurs maximum).",409);
+    if(r.players.length>=MAX_PLAYERS) throw new GameError(`Le salon est complet (${MAX_PLAYERS} joueurs maximum).`,409);
     if(r.players.some(p=>p.nickname.toLocaleLowerCase()===parsed.data.nickname.trim().toLocaleLowerCase())) throw new GameError("Ce pseudonyme est déjà utilisé dans le salon.");
     const p=makePlayer(parsed.data.nickname,token,now);playerId=p.id;r.players.push(p);
   });
@@ -88,16 +89,16 @@ router.post("/game/rooms/:code/actions",async(req,res):Promise<void>=>{
     });
     freshQuiz=await generateQuiz(true);
   } else if(body.data.action==="start" || body.data.action==="next") {
-    let needsSportsQuiz=false;
+    let needsQuiz=false;
     await transact(params.data.code,(r,now)=>{
       const p=playerFor(r,body.data.token,now);
       if(p.id!==r.hostId) throw new GameError("Seul l’hôte peut lancer cette action.",403);
       const beforeQuiz=(body.data.action==="start" && r.phase==="lobby") ||
         (body.data.action==="next" && r.phase==="results" && r.stage===0);
-      needsSportsQuiz=beforeQuiz && !isSportsQuiz(r.quiz);
+      needsQuiz=beforeQuiz && !isCurrentQuiz(r.quiz);
     });
     // Upgrade quizzes in old rooms before the quiz starts, never mid-question.
-    if(needsSportsQuiz) freshQuiz=await generateQuiz();
+    if(needsQuiz) freshQuiz=await generateQuiz();
   }
   const room=await transact(params.data.code,(r,now)=>{
     const p=playerFor(r,body.data.token,now);applyAction(r,p,body.data,now);

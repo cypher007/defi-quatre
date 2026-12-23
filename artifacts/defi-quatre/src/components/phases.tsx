@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { GameRoom, GamePlayer } from "@workspace/api-client-react";
 import type { Act } from "@/hooks/use-game-room";
 import { PLAYER_COLORS, STAGES, inviteLink } from "@/lib/game";
+import { MAX_PLAYERS } from "@workspace/game-rules";
 import { StageIcon, PigeonSvg } from "@/components/brand";
 import { Check, Copy, Crown, Link2, LogOut, Play, RotateCcw, WifiOff, ArrowRight } from "lucide-react";
 import { sfx, celebrate } from "@/lib/sound";
@@ -9,7 +10,7 @@ import { RewardGifts } from "@/components/reward-gifts";
 
 function Avatar({ name, i }: { name: string; i: number }) {
   return (
-    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border-2 border-foreground font-display text-lg font-extrabold text-primary-foreground" style={{ background: PLAYER_COLORS[i % 4] }}>
+    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border-2 border-foreground font-display text-lg font-extrabold text-primary-foreground" style={{ background: PLAYER_COLORS[i % PLAYER_COLORS.length] }}>
       {name.slice(0, 2).toUpperCase()}
     </span>
   );
@@ -82,7 +83,7 @@ export function Lobby({ room, me, act, onLeave }: { room: GameRoom; me: GamePlay
 
       <section className="ticket rise p-6" style={{ animationDelay: "80ms" }}>
         <div className="flex items-center justify-between">
-          <h2 className="font-display text-2xl font-extrabold">Joueurs {room.players.length}/4</h2>
+          <h2 className="font-display text-2xl font-extrabold">Joueurs {room.players.length}/{MAX_PLAYERS}</h2>
           <button data-testid="button-leave" onClick={onLeave} className="focus-ring flex items-center gap-1 rounded-full px-3 py-1 text-sm hover:bg-muted"><LogOut size={14} /> Quitter</button>
         </div>
         <ul className="mt-4 space-y-2">
@@ -95,9 +96,11 @@ export function Lobby({ room, me, act, onLeave }: { room: GameRoom; me: GamePlay
               <span className={`rounded-full border-2 border-foreground px-2 py-0.5 text-xs font-bold ${p.ready ? "bg-secondary text-secondary-foreground" : "bg-muted"}`}>{p.ready ? "Prêt" : "Pas prêt"}</span>
             </li>
           ))}
-          {!room.solo && Array.from({ length: 4 - room.players.length }).map((_, i) => (
-            <li key={`e${i}`} className="flex h-[60px] items-center justify-center rounded-2xl border-2 border-dashed border-foreground/30 text-sm text-muted-foreground">Place libre, envoyez le lien</li>
-          ))}
+          {!room.solo && room.players.length < MAX_PLAYERS && (
+            <li className="flex h-[60px] items-center justify-center rounded-2xl border-2 border-dashed border-foreground/30 px-3 text-center text-sm text-muted-foreground">
+              {MAX_PLAYERS - room.players.length} {MAX_PLAYERS - room.players.length > 1 ? "places libres" : "place libre"}, envoyez le lien
+            </li>
+          )}
         </ul>
         <div className="mt-6 flex flex-wrap gap-3">
           {!room.solo && (
@@ -156,7 +159,7 @@ function Podium({ rows, meId, field }: { rows: { p: GamePlayer; i: number; v: nu
               <span className="font-mono font-bold">{r.v} <span className="text-xs opacity-60">{field}</span></span>
             </div>
             <div className="mt-1 h-3 overflow-hidden rounded-full border-2 border-foreground bg-card">
-              <div className="h-full origin-left transition-transform duration-700" style={{ transform: `scaleX(${Math.max(0, r.v / max)})`, background: PLAYER_COLORS[r.i % 4] }} />
+              <div className="h-full origin-left transition-transform duration-700" style={{ transform: `scaleX(${Math.max(0, r.v / max)})`, background: PLAYER_COLORS[r.i % PLAYER_COLORS.length] }} />
             </div>
           </div>
         </li>

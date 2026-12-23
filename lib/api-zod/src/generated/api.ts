@@ -34,15 +34,10 @@ export const CreateRoomResponse = zod.object({
   "connected": zod.boolean(),
   "scores": zod.array(zod.number().int()),
   "total": zod.number().int(),
-  "darts": zod.array(zod.object({
-  "x": zod.number(),
-  "y": zod.number(),
-  "score": zod.number().int()
-})),
+  "guesses": zod.array(zod.number().int()),
   "answers": zod.array(zod.number().int()),
-  "position": zod.array(zod.number().int()),
-  "escaped": zod.boolean(),
-  "hasKey": zod.boolean()
+  "tiles": zod.array(zod.number().int()),
+  "solved": zod.boolean()
 })),
   "serverTime": zod.number(),
   "startsAt": zod.number(),
@@ -55,7 +50,17 @@ export const CreateRoomResponse = zod.object({
   "explanation": zod.string().optional()
 })),
   "quizSource": zod.string(),
-  "maze": zod.array(zod.string()),
+  "dishes": zod.array(zod.object({
+  "image": zod.string(),
+  "options": zod.array(zod.string()),
+  "name": zod.string().optional(),
+  "correct": zod.number().int().optional()
+})),
+  "puzzle": zod.object({
+  "image": zod.string(),
+  "name": zod.string(),
+  "category": zod.string()
+}),
   "seed": zod.number().int(),
   "questionIndex": zod.number().int()
 })
@@ -91,15 +96,10 @@ export const JoinRoomResponse = zod.object({
   "connected": zod.boolean(),
   "scores": zod.array(zod.number().int()),
   "total": zod.number().int(),
-  "darts": zod.array(zod.object({
-  "x": zod.number(),
-  "y": zod.number(),
-  "score": zod.number().int()
-})),
+  "guesses": zod.array(zod.number().int()),
   "answers": zod.array(zod.number().int()),
-  "position": zod.array(zod.number().int()),
-  "escaped": zod.boolean(),
-  "hasKey": zod.boolean()
+  "tiles": zod.array(zod.number().int()),
+  "solved": zod.boolean()
 })),
   "serverTime": zod.number(),
   "startsAt": zod.number(),
@@ -112,7 +112,17 @@ export const JoinRoomResponse = zod.object({
   "explanation": zod.string().optional()
 })),
   "quizSource": zod.string(),
-  "maze": zod.array(zod.string()),
+  "dishes": zod.array(zod.object({
+  "image": zod.string(),
+  "options": zod.array(zod.string()),
+  "name": zod.string().optional(),
+  "correct": zod.number().int().optional()
+})),
+  "puzzle": zod.object({
+  "image": zod.string(),
+  "name": zod.string(),
+  "category": zod.string()
+}),
   "seed": zod.number().int(),
   "questionIndex": zod.number().int()
 })
@@ -137,15 +147,10 @@ export const GetRoomResponse = zod.object({
   "connected": zod.boolean(),
   "scores": zod.array(zod.number().int()),
   "total": zod.number().int(),
-  "darts": zod.array(zod.object({
-  "x": zod.number(),
-  "y": zod.number(),
-  "score": zod.number().int()
-})),
+  "guesses": zod.array(zod.number().int()),
   "answers": zod.array(zod.number().int()),
-  "position": zod.array(zod.number().int()),
-  "escaped": zod.boolean(),
-  "hasKey": zod.boolean()
+  "tiles": zod.array(zod.number().int()),
+  "solved": zod.boolean()
 })),
   "serverTime": zod.number(),
   "startsAt": zod.number(),
@@ -158,7 +163,17 @@ export const GetRoomResponse = zod.object({
   "explanation": zod.string().optional()
 })),
   "quizSource": zod.string(),
-  "maze": zod.array(zod.string()),
+  "dishes": zod.array(zod.object({
+  "image": zod.string(),
+  "options": zod.array(zod.string()),
+  "name": zod.string().optional(),
+  "correct": zod.number().int().optional()
+})),
+  "puzzle": zod.object({
+  "image": zod.string(),
+  "name": zod.string(),
+  "category": zod.string()
+}),
   "seed": zod.number().int(),
   "questionIndex": zod.number().int()
 })
@@ -174,24 +189,23 @@ export const roomActionBodyAnswerMax = 3;
 export const roomActionBodyQuestionMin = 0;
 export const roomActionBodyQuestionMax = 9;
 
-export const roomActionBodyXMin = -1.25;
-export const roomActionBodyXMax = 1.25;
+export const roomActionBodyFromMin = 0;
+export const roomActionBodyFromMax = 8;
 
-export const roomActionBodyYMin = -1.25;
-export const roomActionBodyYMax = 1.25;
+export const roomActionBodyToMin = 0;
+export const roomActionBodyToMax = 8;
 
 
 
 export const RoomActionBody = zod.object({
   "token": zod.string(),
-  "action": zod.enum(['ready', 'start', 'next', 'replay', 'leave', 'slice', 'answer', 'dart', 'move']),
+  "action": zod.enum(['ready', 'start', 'next', 'replay', 'leave', 'slice', 'answer', 'guess', 'swap']),
   "ready": zod.boolean().optional(),
   "target": zod.number().int().optional(),
   "answer": zod.number().int().min(roomActionBodyAnswerMin).max(roomActionBodyAnswerMax).optional(),
   "question": zod.number().int().min(roomActionBodyQuestionMin).max(roomActionBodyQuestionMax).optional(),
-  "x": zod.number().min(roomActionBodyXMin).max(roomActionBodyXMax).optional(),
-  "y": zod.number().min(roomActionBodyYMin).max(roomActionBodyYMax).optional(),
-  "direction": zod.enum(['up', 'down', 'left', 'right']).optional()
+  "from": zod.number().int().min(roomActionBodyFromMin).max(roomActionBodyFromMax).optional(),
+  "to": zod.number().int().min(roomActionBodyToMin).max(roomActionBodyToMax).optional()
 })
 
 export const RoomActionResponse = zod.object({
@@ -207,15 +221,10 @@ export const RoomActionResponse = zod.object({
   "connected": zod.boolean(),
   "scores": zod.array(zod.number().int()),
   "total": zod.number().int(),
-  "darts": zod.array(zod.object({
-  "x": zod.number(),
-  "y": zod.number(),
-  "score": zod.number().int()
-})),
+  "guesses": zod.array(zod.number().int()),
   "answers": zod.array(zod.number().int()),
-  "position": zod.array(zod.number().int()),
-  "escaped": zod.boolean(),
-  "hasKey": zod.boolean()
+  "tiles": zod.array(zod.number().int()),
+  "solved": zod.boolean()
 })),
   "serverTime": zod.number(),
   "startsAt": zod.number(),
@@ -228,7 +237,17 @@ export const RoomActionResponse = zod.object({
   "explanation": zod.string().optional()
 })),
   "quizSource": zod.string(),
-  "maze": zod.array(zod.string()),
+  "dishes": zod.array(zod.object({
+  "image": zod.string(),
+  "options": zod.array(zod.string()),
+  "name": zod.string().optional(),
+  "correct": zod.number().int().optional()
+})),
+  "puzzle": zod.object({
+  "image": zod.string(),
+  "name": zod.string(),
+  "category": zod.string()
+}),
   "seed": zod.number().int(),
   "questionIndex": zod.number().int()
 })

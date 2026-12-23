@@ -17,6 +17,6 @@ export const ActionInputAction = {
   leave: 'leave',
   slice: 'slice',
   answer: 'answer',
-  dart: 'dart',
-  move: 'move',
+  guess: 'guess',
+  swap: 'swap',
 } as const;

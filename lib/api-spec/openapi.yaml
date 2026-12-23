@@ -106,14 +106,13 @@ components:
       required: [token, action]
       properties:
         token: { type: string }
-        action: { type: string, enum: [ready, start, next, replay, leave, slice, answer, dart, move] }
+        action: { type: string, enum: [ready, start, next, replay, leave, slice, answer, guess, swap] }
         ready: { type: boolean }
         target: { type: integer }
         answer: { type: integer, minimum: 0, maximum: 3 }
         question: { type: integer, minimum: 0, maximum: 9 }
-        x: { type: number, minimum: -1.25, maximum: 1.25 }
-        y: { type: number, minimum: -1.25, maximum: 1.25 }
-        direction: { type: string, enum: [up, down, left, right] }
+        from: { type: integer, minimum: 0, maximum: 8 }
+        to: { type: integer, minimum: 0, maximum: 8 }
     GameSession:
       type: object
       required: [token, playerId, room]
@@ -123,7 +122,7 @@ components:
         room: { $ref: "#/components/schemas/GameRoom" }
     GamePlayer:
       type: object
-      required: [id, nickname, ready, connected, scores, total, darts, answers, position, escaped, hasKey]
+      required: [id, nickname, ready, connected, scores, total, guesses, answers, tiles, solved]
       properties:
         id: { type: string }
         nickname: { type: string }
@@ -131,18 +130,25 @@ components:
         connected: { type: boolean }
         scores: { type: array, items: { type: integer } }
         total: { type: integer }
-        darts: { type: array, items: { $ref: "#/components/schemas/DartHit" } }
+        guesses: { type: array, items: { type: integer } }
         answers: { type: array, items: { type: integer } }
-        position: { type: array, items: { type: integer } }
-        escaped: { type: boolean }
-        hasKey: { type: boolean }
-    DartHit:
+        tiles: { type: array, items: { type: integer } }
+        solved: { type: boolean }
+    Puzzle:
       type: object
-      required: [x, y, score]
+      required: [image, name, category]
       properties:
-        x: { type: number }
-        y: { type: number }
-        score: { type: integer }
+        image: { type: string }
+        name: { type: string }
+        category: { type: string }
+    Dish:
+      type: object
+      required: [image, options]
+      properties:
+        image: { type: string }
+        options: { type: array, items: { type: string } }
+        name: { type: string }
+        correct: { type: integer }
     QuizQuestion:
       type: object
       required: [text, options, category]
@@ -154,7 +160,7 @@ components:
         explanation: { type: string }
     GameRoom:
       type: object
-      required: [code, solo, hostId, phase, stage, players, serverTime, startsAt, endsAt, quiz, quizSource, maze, seed, questionIndex]
+      required: [code, solo, hostId, phase, stage, players, serverTime, startsAt, endsAt, quiz, quizSource, dishes, puzzle, seed, questionIndex]
       properties:
         code: { type: string }
         solo: { type: boolean }
@@ -167,7 +173,8 @@ components:
         endsAt: { type: number }
         quiz: { type: array, items: { $ref: "#/components/schemas/QuizQuestion" } }
         quizSource: { type: string }
-        maze: { type: array, items: { type: string } }
+        dishes: { type: array, items: { $ref: "#/components/schemas/Dish" } }
+        puzzle: { $ref: "#/components/schemas/Puzzle" }
         seed: { type: integer }
         questionIndex: { type: integer }
     HealthStatus:

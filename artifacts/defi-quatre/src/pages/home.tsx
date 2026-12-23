@@ -10,8 +10,8 @@ import { ArrowRight, User, Users, DoorOpen, AlertTriangle } from "lucide-react";
 const LOADING_LINES = [
   "On aiguise les couteaux à fruits…",
   "Le maître du quiz rédige vos 10 questions…",
-  "On redresse les fléchettes…",
-  "Le pigeon révise son plan d'évasion…",
+  "On dresse les assiettes…",
+  "On mélange les pièces du puzzle…",
 ];
 
 export default function Home() {
@@ -86,7 +86,7 @@ export default function Home() {
             <span className="text-primary">1 seul</span> vainqueur.
           </h1>
           <p className="mt-5 max-w-lg text-lg text-muted-foreground">
-            Tranchez des fruits, répondez au quiz, visez juste aux fléchettes, puis libérez le pigeon du labyrinthe. Seul ou jusqu'à 4, mêmes défis pour tous.
+            Tranchez des fruits, répondez au quiz, devinez l’origine des plats, puis reconstituez le puzzle. Seul ou jusqu'à 10, mêmes défis pour tous.
           </p>
           <div className="mt-8 grid max-w-lg grid-cols-4 gap-3">
             {STAGES.map((s, i) => (

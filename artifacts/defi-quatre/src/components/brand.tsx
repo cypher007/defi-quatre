@@ -94,22 +94,20 @@ export function StageIcon({ stage, size = 40 }: { stage: number; size?: number }
       <svg {...s} aria-hidden>
         <circle cx="20" cy="20" r="16" fill="hsl(40 70% 97%)" stroke="hsl(252 38% 15%)" strokeWidth="2.5" />
         <circle cx="20" cy="20" r="10" fill="hsl(172 58% 40%)" />
-        <circle cx="20" cy="20" r="4" fill="hsl(6 84% 54%)" />
-        <path d="M20 20 L36 4" stroke="hsl(252 38% 15%)" strokeWidth="2.5" />
-        <path d="M33 3 l4 0 l0 4" fill="none" stroke="hsl(252 38% 15%)" strokeWidth="2.5" />
+        <circle cx="17" cy="18" r="4" fill="hsl(44 96% 56%)" />
+        <circle cx="24" cy="23" r="3.5" fill="hsl(6 84% 54%)" />
       </svg>
     );
   return (
     <svg {...s} aria-hidden>
-      <rect x="4" y="4" width="32" height="32" rx="5" fill="hsl(44 96% 56%)" stroke="hsl(252 38% 15%)" strokeWidth="2.5" />
-      <path d="M10 10 h10 v10 h10 M10 20 v10 h10" fill="none" stroke="hsl(252 38% 15%)" strokeWidth="3" strokeLinecap="round" />
+      <path d="M6 6h11c-2 5 8 5 6 0h11v11c-5-2-5 8 0 6v11H23c2-5-8-5-6 0H6V23c5 2 5-8 0-6z" fill="hsl(44 96% 56%)" stroke="hsl(252 38% 15%)" strokeWidth="2.5" strokeLinejoin="round" />
     </svg>
   );
 }
 
-export function PigeonSvg({ size = 40, free = false, x, y }: { size?: number; free?: boolean; x?: number; y?: number }) {
+export function PigeonSvg({ size = 40, free = false }: { size?: number; free?: boolean }) {
   return (
-    <svg x={x} y={y} width={size} height={size} viewBox="0 0 40 40" aria-hidden>
+    <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden>
       <ellipse cx="20" cy="25" rx="11" ry="8" fill="hsl(220 12% 62%)" stroke="hsl(252 38% 15%)" strokeWidth="2" />
       <circle cx="27" cy="15" r="6" fill="hsl(220 12% 70%)" stroke="hsl(252 38% 15%)" strokeWidth="2" />
       <path d="M32 15 l5 2 l-5 1.5z" fill="hsl(44 96% 50%)" stroke="hsl(252 38% 15%)" strokeWidth="1.2" />

@@ -3,7 +3,7 @@ export type VirtualGift = { player: GiftEntry; rank: number; title: string; desc
 
 /** Gifts follow the finished leaderboard, never alter the competition's scores. */
 export function getVirtualGifts(entries: readonly GiftEntry[]): VirtualGift[] {
-  const count = entries.length === 4 ? 2 : entries.length === 2 ? 1 : 0;
+  const count = entries.length >= 4 ? 2 : entries.length === 2 ? 1 : 0;
   return [...entries].sort((a, b) => b.score - a.score).slice(0, count).map((player, i) => ({
     player,
     rank: i + 1,
