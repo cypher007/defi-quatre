@@ -1,9 +1,17 @@
-@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Space+Mono:wght@400;700&display=swap');
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @plugin "@tailwindcss/typography";
 
+/* Fonts are served with the game (SIL Open Font License): no third-party request, no late swap. */
+@font-face{font-family:'Bricolage Grotesque';src:url('/fonts/bricolage-latin.woff2') format('woff2');font-weight:200 800;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215}
+@font-face{font-family:'Bricolage Grotesque';src:url('/fonts/bricolage-latin-ext.woff2') format('woff2');font-weight:200 800;font-display:swap;unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA,U+1E00-1E9F,U+1EF2-1EFF}
+@font-face{font-family:'Space Mono';src:url('/fonts/space-mono-400.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'Space Mono';src:url('/fonts/space-mono-700.woff2') format('woff2');font-weight:700;font-display:swap}
+
 @custom-variant dark (&:is(.dark *));
+/* Small phones, then phones held sideways */
+@custom-variant short (@media (max-height: 680px));
+@custom-variant flat (@media (max-height: 480px));
 
 @theme inline {
   --color-background: hsl(var(--background));
@@ -433,16 +441,18 @@
   }
 }
 
+@layer components {
 .font-display{font-family:'Bricolage Grotesque',sans-serif;font-variation-settings:"opsz" 96;letter-spacing:-0.03em}
 .font-mono{font-family:'Space Mono',monospace}
 :root{--ink:252 38% 15%;--lift:0 1px 0 hsl(0 0% 100% / .7) inset,0 -3px 0 hsl(var(--ink) / .12) inset}
-body{background-color:hsl(var(--background));background-image:
+html{background-color:hsl(var(--background));-webkit-tap-highlight-color:transparent}
+body{background:none;overscroll-behavior-y:none}
+/* One fixed layer painted once: scrolling and animation no longer repaint the page. */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:
  radial-gradient(60rem 40rem at 10% -10%,hsl(325 100% 65% / .5),transparent 70%),
  radial-gradient(50rem 40rem at 105% 10%,hsl(265 100% 65% / .48),transparent 70%),
- radial-gradient(60rem 40rem at 50% 115%,hsl(180 100% 55% / .5),transparent 70%),
- radial-gradient(hsl(var(--ink) / .08) 1.2px,transparent 1.3px);
- background-size:auto,auto,auto,22px 22px;background-attachment:fixed}
-body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:100;opacity:.05;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+ radial-gradient(60rem 40rem at 50% 115%,hsl(180 100% 55% / .5),transparent 70%),hsl(var(--background))}
+button,a{touch-action:manipulation}
 /* Dimensional card: top sheen, thick ink edge, soft cast shadow */
 .ticket{position:relative;background:linear-gradient(180deg,hsl(0 0% 100%),hsl(var(--card)) 40%,hsl(238 75% 94%));border:2.5px solid hsl(var(--ink));border-radius:1.25rem;
  box-shadow:0 2px 0 hsl(0 0% 100% / .9) inset,0 -4px 0 hsl(38 40% 82%) inset,0 6px 0 hsl(var(--ink)),0 18px 30px -10px hsl(var(--ink) / .45)}
@@ -478,5 +488,52 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:100;op
 .marquee{animation:marquee 22s linear infinite}
 @keyframes floatup{0%{transform:translateY(0);opacity:1}100%{transform:translateY(-40px);opacity:0}}
 .floatup{animation:floatup .9s ease-out forwards}
-@media (prefers-reduced-motion:reduce){.wobble,.bob,.marquee,.pop-in,.rise{animation:none}.tile-3d:hover{transform:none}}
+@media (prefers-reduced-motion:reduce){.wobble,.bob,.marquee,.pop-in,.rise{animation:none}.tile-3d:hover{transform:none}.arena .slide-in,.serve,.slam,.ripple,.bump,.burn,.shine,.hurry{animation:none}}
 .knob.knob-accent{background:radial-gradient(circle at 35% 30%,hsl(48 100% 85%),hsl(var(--accent)) 50%,hsl(38 90% 45%))}
+
+/* Dark panel of the home page */
+.panel-night{background:linear-gradient(180deg,#2a33a8,#181f80 60%,#12175f);color:#fff;box-shadow:0 2px 0 hsl(0 0% 100% / .3) inset,0 6px 0 hsl(var(--ink)),0 18px 30px -10px hsl(var(--ink) / .45)}
+.panel-night .btn-arcade:disabled{opacity:1;filter:none;background-color:#5a62bd;color:#dfe2ff;text-shadow:none}
+.panel-night .well,.panel-night .btn-arcade.bg-accent{color:hsl(var(--ink))}
+
+/* A round fills the screen exactly, on phones and laptops alike */
+.arena{position:fixed;inset:0;height:100dvh;display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+.arena-wood{background:#3a2113 url('/fruits/bois.webp') center/cover}
+.hud{display:flex;align-items:center;height:2.6rem;border-radius:999px;border:2.5px solid hsl(var(--ink));background:hsl(var(--card));color:hsl(var(--ink));box-shadow:0 3px 0 hsl(var(--ink)),0 8px 14px -6px hsl(var(--ink) / .5)}
+.no-scrollbar{scrollbar-width:none}
+.no-scrollbar::-webkit-scrollbar{display:none}
+.btn-arcade.picked{opacity:1;filter:none;transform:translateY(3px);box-shadow:0 2px 0 hsl(0 0% 100% / .4) inset,0 2px 0 hsl(var(--ink))}
+.btn-arcade.faded{opacity:.45}
+
+/* Puzzle: thick card pieces on a felt mat */
+.table-mat{background:radial-gradient(circle at 40% 30%,#2f7d62,#1d5a48 60%,#123d32);border:2.5px solid hsl(var(--ink));box-shadow:inset 0 4px 14px rgb(0 0 0 / .5),0 6px 0 hsl(var(--ink)),0 18px 30px -10px hsl(var(--ink) / .45)}
+.tile{position:absolute;width:33.3333%;height:33.3333%;border-radius:10px;border:3px solid transparent;background-clip:border-box;background-origin:border-box;touch-action:none;cursor:grab;transform:scale(.965);
+ transition:left .26s cubic-bezier(.3,.8,.3,1.15),top .26s cubic-bezier(.3,.8,.3,1.15),transform .18s,border-radius .3s,filter .18s;filter:drop-shadow(0 3px 2px rgb(0 0 0 / .45))}
+.tile::before{content:"";position:absolute;inset:-3px;border-radius:inherit;box-shadow:inset 0 2px 1px rgb(255 255 255 / .55),inset 2px 0 1px rgb(255 255 255 / .2),inset 0 -3px 2px rgb(0 0 0 / .35),inset -2px 0 1px rgb(0 0 0 / .18)}
+.tile.good::after{content:"✓";position:absolute;right:3px;top:3px;display:grid;place-items:center;width:22px;height:22px;border-radius:99px;background:#0f9d68;color:#fff;font:800 13px/1 system-ui;border:2px solid #fff;animation:pop-in .35s both}
+.tile.chosen{z-index:5;transform:scale(1.04);border-color:hsl(var(--accent));filter:drop-shadow(0 10px 8px rgb(0 0 0 / .5))}
+.tile.aimed{border-color:#fff;filter:brightness(1.18)}
+.tile.held{z-index:20;cursor:grabbing;transform:scale(1.1);transition:transform .15s;filter:drop-shadow(0 18px 14px rgb(0 0 0 / .5))}
+[data-solved=true] .tile{transform:scale(1.008);border-radius:0;cursor:default;filter:none}
+[data-solved=true] .tile::before,[data-solved=true] .tile::after{display:none}
+
+@keyframes slide-in{from{transform:translateX(28px);opacity:0}}
+.slide-in{animation:slide-in .28s cubic-bezier(.2,.8,.3,1) both}
+@keyframes serve{from{transform:scale(1.16)}to{transform:scale(1.02)}}
+.serve{animation:serve 5s cubic-bezier(.1,.6,.3,1) both}
+@keyframes slam{0%{transform:scale(1.9);opacity:0}28%{transform:scale(.93);opacity:1}42%,80%{transform:none;opacity:1}100%{transform:scale(.86);opacity:.7}}
+.slam{animation:slam 1s ease-out both}
+@keyframes ripple{0%,20%{transform:scale(.9);opacity:.6}100%{transform:scale(2.1);opacity:0}}
+.ripple{animation:ripple 1s ease-out both}
+@keyframes bump{from{transform:scale(1.35)}}
+.bump{animation:bump .22s ease-out}
+@keyframes grow{from{transform:scaleX(0)}}
+.grow{animation:grow .9s cubic-bezier(.2,.8,.3,1)}
+@keyframes hurry{50%{background:hsl(var(--primary));color:#fff}}
+.hurry{animation:hurry 1s step-end infinite}
+@keyframes burn{0%{opacity:.85;transform:translate(0)}20%{transform:translate(-7px,3px)}40%{transform:translate(6px,-3px)}60%{transform:translate(-4px,2px)}100%{opacity:0;transform:none}}
+.burn{background:radial-gradient(circle,transparent 45%,#e0210f);animation:burn .45s both}
+@keyframes shine{from{background-position:180% 0}to{background-position:-80% 0}}
+.shine{background:linear-gradient(105deg,transparent 40%,rgb(255 255 255 / .75) 50%,transparent 60%) 180% 0/60% 100% no-repeat;animation:shine .9s .15s ease-out both}
+
+}

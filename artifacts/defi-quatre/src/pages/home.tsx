@@ -20,7 +20,7 @@ export default function Home() {
   const invited = new URLSearchParams(window.location.search).get("salon")?.toUpperCase() ?? "";
   const existingSession = loadSession();
   useEffect(() => { document.title = "Défi Quatre — Tournoi arcade entre amis"; }, []);
-  const [nickname, setNickname] = useState(() => localStorage.getItem("defi4.nick") ?? "");
+  const [nickname, setNickname] = useState(() => { try { return localStorage.getItem("defi4.nick") ?? ""; } catch { return ""; } });
   const [code, setCode] = useState(invited);
   const [mode, setMode] = useState<"solo" | "create" | null>(null);
   const [line, setLine] = useState(0);
@@ -41,7 +41,7 @@ export default function Home() {
     qc.setQueryData(getGetRoomQueryKey(s.room.code, s.token), s.room);
     navigate(`/salon/${s.room.code}`);
   };
-  const remember = () => localStorage.setItem("defi4.nick", nickname.trim());
+  const remember = () => { try { localStorage.setItem("defi4.nick", nickname.trim()); } catch { /* Private browsing can deny storage. */ } };
 
   const doCreate = (solo: boolean) => {
     if (!nickOk) return;
@@ -66,7 +66,7 @@ export default function Home() {
           </div>
           <h1 className="mt-6 font-display text-3xl font-extrabold text-3d">Préparation du tournoi</h1>
           <p key={line} className="rise mt-2 text-muted-foreground" data-testid="status-generating">{LOADING_LINES[line]}</p>
-          <p className="mt-4 font-mono text-xs opacity-60">La génération du quiz peut prendre 10 à 20 secondes.</p>
+          <p className="mt-4 font-mono text-xs opacity-60">Ouverture du salon…</p>
           <div className="mx-auto mt-6 well h-4 w-64 overflow-hidden rounded-full">
             <div className="h-full w-1/3 bg-primary marquee" style={{ animationDuration: "1.6s" }} />
           </div>
@@ -81,7 +81,7 @@ export default function Home() {
       <main className="mx-auto grid max-w-6xl gap-8 px-4 pb-16 pt-4 lg:grid-cols-[1.15fr_1fr] lg:pt-10">
         <section className="rise">
           <p className="font-mono text-sm uppercase tracking-widest text-secondary">Tournoi d'arcade entre amis</p>
-          <h1 className="mt-3 font-display text-[clamp(3rem,9vw,6.5rem)] font-extrabold leading-[0.88] text-3d">
+          <h1 className="mt-3 font-display text-[clamp(3rem,9vw,6.5rem)] font-extrabold leading-[0.98] text-3d">
             Quatre épreuves.<br />
             <span className="text-primary">1 seul</span> vainqueur.
           </h1>
@@ -98,7 +98,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="ticket rise relative p-6 bg-[#181f80e8]" style={{ animationDelay: "100ms" }}>
+        <section className="ticket panel-night rise relative self-start p-6" style={{ animationDelay: "100ms" }}>
           <div className="absolute -right-4 -top-8 bob"><PigeonSvg size={72} /></div>
           <label htmlFor="nick" className="font-mono text-xs uppercase tracking-widest">Votre pseudo</label>
           <div className="mt-2 flex items-center gap-2 well rounded-2xl px-3">
@@ -114,9 +114,9 @@ export default function Home() {
               autoComplete="nickname"
             />
           </div>
-          {!nickOk && nickname.length > 0 && <p className="mt-1 text-sm text-destructive">Entre 2 et 20 caractères.</p>}
+          {!nickOk && nickname.length > 0 && <p className="mt-1 text-sm font-semibold text-accent">Entre 2 et 20 caractères.</p>}
 
-          {invited && <p className="mt-4 rounded-xl bg-accent px-3 py-2 text-sm font-semibold">Invitation reçue pour le salon {invited}. Choisissez un pseudo et rejoignez.</p>}
+          {invited && <p className="mt-4 rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-foreground">Invitation reçue pour le salon {invited}. Choisissez un pseudo et rejoignez.</p>}
 
           <div className={`mt-6 grid gap-3 ${invited ? "order-last" : ""}`}>
             {existingSession && <button onClick={() => navigate(`/salon/${existingSession.code}`)} className="btn-arcade bg-accent">
@@ -130,7 +130,7 @@ export default function Home() {
             </button>
           </div>
           {create.isError && (
-            <div className="mt-3 flex items-start gap-2 rounded-xl border-2 border-destructive bg-destructive/10 p-3 text-sm" role="alert" data-testid="error-create">
+            <div className="mt-3 flex items-start gap-2 rounded-xl border-2 border-destructive bg-card p-3 text-sm text-foreground" role="alert" data-testid="error-create">
               <AlertTriangle size={18} className="shrink-0 text-destructive" />
               <div className="flex-1">
                 <p className="font-bold">La préparation a échoué.</p>
@@ -140,9 +140,9 @@ export default function Home() {
             </div>
           )}
 
-          <div className="my-6 flex items-center gap-3 text-xs uppercase tracking-widest opacity-50"><span className="h-px flex-1 bg-foreground" />ou<span className="h-px flex-1 bg-foreground" /></div>
+          <div className="my-6 flex items-center gap-3 text-xs uppercase tracking-widest opacity-50"><span className="h-px flex-1 bg-white" />ou<span className="h-px flex-1 bg-white" /></div>
 
-          <form onSubmit={(e) => { e.preventDefault(); doJoin(); }} className="space-y-3 bg-[#b271bde3]">
+          <form onSubmit={(e) => { e.preventDefault(); doJoin(); }} className="space-y-3 rounded-2xl bg-[#b271bde3] p-4">
             <label htmlFor="code" className="font-mono text-xs uppercase tracking-widest">Rejoindre un salon</label>
             <div className="flex gap-2">
               <input
@@ -159,11 +159,11 @@ export default function Home() {
                 <DoorOpen size={18} /> {join.isPending ? "…" : "Entrer"}
               </button>
             </div>
-            {join.isError && <p className="text-sm text-destructive" role="alert" data-testid="error-join">{errorMessage(join.error)}</p>}
+            {join.isError && <p className="rounded-lg bg-card px-2 py-1 text-sm text-destructive" role="alert" data-testid="error-join">{errorMessage(join.error)}</p>}
           </form>
 
           <p className="mt-6 flex items-center gap-2 font-mono text-[11px] opacity-60" data-testid="status-health">
-            <span className={`h-2 w-2 rounded-full ${health.isError ? "bg-destructive" : health.data ? "bg-secondary" : "bg-muted-foreground"}`} />
+            <span className={`h-2 w-2 rounded-full ${health.isError ? "bg-destructive" : health.data ? "bg-emerald-400" : "bg-muted-foreground"}`} />
             {health.isError ? "Serveur injoignable" : health.data ? "Serveur en ligne" : "Connexion au serveur…"}
           </p>
         </section>

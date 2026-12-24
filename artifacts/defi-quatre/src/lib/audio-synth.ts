@@ -5,6 +5,7 @@ export class AudioSynth {
   readonly effects: GainNode;
   private sources = new Map<AudioScheduledSourceNode, { nodes: AudioNode[]; bus: GainNode }>();
   private clap: AudioBuffer;
+  private air: AudioBuffer;
 
   constructor(readonly context: AudioContext) {
     this.master = context.createGain();
@@ -20,6 +21,9 @@ export class AudioSynth {
     this.clap = context.createBuffer(1, Math.floor(context.sampleRate * .13), context.sampleRate);
     const data = this.clap.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (context.sampleRate * .024));
+    this.air = context.createBuffer(1, Math.floor(context.sampleRate * .4), context.sampleRate);
+    const air = this.air.getChannelData(0);
+    for (let i = 0; i < air.length; i++) air[i] = Math.random() * 2 - 1;
   }
 
   private track(source: AudioScheduledSourceNode, nodes: AudioNode[], bus: GainNode) {
@@ -63,6 +67,25 @@ export class AudioSynth {
     source.connect(filter).connect(gain).connect(stereo).connect(bus);
     this.track(source, [source, filter, gain, stereo], bus);
     source.start(at);
+  }
+
+  /** Filtered noise sweeping between two pitches: blade in the air, wet flesh, card on a table. */
+  sweep(at: number, from: number, to: number, duration: number, volume: number, q = 1, pan = 0, bus = this.effects) {
+    const source = this.context.createBufferSource(), gain = this.context.createGain();
+    const filter = this.context.createBiquadFilter(), stereo = this.context.createStereoPanner();
+    source.buffer = this.air;
+    filter.type = "bandpass";
+    filter.Q.value = q;
+    filter.frequency.setValueAtTime(from, at);
+    filter.frequency.exponentialRampToValueAtTime(to, at + duration);
+    stereo.pan.value = pan;
+    gain.gain.setValueAtTime(.0001, at);
+    gain.gain.linearRampToValueAtTime(volume, at + Math.min(.012, duration / 3));
+    gain.gain.exponentialRampToValueAtTime(.0001, at + duration);
+    source.connect(filter).connect(gain).connect(stereo).connect(bus);
+    this.track(source, [source, filter, gain, stereo], bus);
+    source.start(at);
+    source.stop(at + duration + .01);
   }
 
   applause() {

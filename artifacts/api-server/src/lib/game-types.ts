@@ -44,6 +44,8 @@ export interface Room {
   endsAt: number;
   quiz: Question[];
   quizSource: string;
+  /** Set while the quiz is being written in the background (ms timestamp). */
+  quizPendingSince?: number;
   dishes: Dish[];
   puzzle: Puzzle;
   seed: number;

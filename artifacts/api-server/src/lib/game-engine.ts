@@ -3,7 +3,7 @@ import type { Room, Player, Question } from "./game-types";
 import { GameError } from "./game-types";
 import { pickPuzzle } from "./game-puzzles";
 import { pickDishes, DISH_COUNT } from "./game-dishes";
-import { fruitFor, FRUIT_INTERVAL, FRUIT_LIFE, PUZZLE_DURATION_MS, puzzleScore } from "@workspace/game-rules";
+import { fruitFor, FRUIT_COUNT, FRUIT_GRACE, FRUIT_LAUNCHES, FRUIT_LIFE, PUZZLE_DURATION_MS, puzzleScore } from "@workspace/game-rules";
 
 export const QUIZ_QUESTION_MS = 10000;
 export const DISH_MS = 5000;
@@ -47,17 +47,21 @@ export function tick(room: Room, now: number) {
     if(active) room.hostId=active.id;
   }
 }
-export function view(room: Room, now: number) {
+/** `viewerId` hides what the others picked until the answer is revealed: only the fact that they answered shows. */
+export function view(room: Room, now: number, viewerId?: string) {
   const elapsed=now-room.startsAt;
   const slot=room.stage===2 ? DISH_MS : QUIZ_QUESTION_MS;
   const questionIndex=room.stage===1 || room.stage===2 ? Math.max(0,Math.min(9,Math.floor(elapsed/slot))) : 0;
   const revealed=(stage:number,i:number,ms:number)=>room.stage>stage ||
     (room.stage===stage && (room.phase==="results" || room.phase==="finished" || (room.phase==="playing" && elapsed>=(i+1)*ms)));
-  const {puzzle,...rest}=room;
+  const mask=(picks:number[],stage:number,ms:number)=>picks.map((pick,i)=>pick<0 || revealed(stage,i,ms)?pick:0);
+  const {puzzle,quizPendingSince:_pending,...rest}=room;
   return {
     ...rest,
     puzzle:{image:puzzle.image,name:puzzle.name,category:puzzle.category}, serverTime:now, questionIndex,
-    players:room.players.map(({tokenHash,lastSeen,slices,lastAction,...p})=>({...p, connected:now-lastSeen<15000,
+    players:room.players.map(({tokenHash,lastSeen,slices,lastAction,...p})=>({...p,
+      ...(viewerId && p.id!==viewerId?{answers:mask(p.answers,1,QUIZ_QUESTION_MS),guesses:mask(p.guesses,2,DISH_MS)}:{}),
+      connected:now-lastSeen<15000,
       total:p.scores.reduce((a,b)=>a+b,0)})),
     quiz:room.quiz.map((q,i)=>revealed(1,i,QUIZ_QUESTION_MS)?q:{text:q.text,options:q.options,category:q.category}),
     dishes:room.dishes.map((d,i)=>revealed(2,i,DISH_MS)?d:{image:d.image,options:d.options}),
@@ -96,6 +100,7 @@ export function applyAction(room: Room, p:Player, input:Action, now:number) {
       room.stage=0; room.phase="lobby"; room.startsAt=0; room.endsAt=0;
       room.seed=randomInt(100000); room.puzzle=pickPuzzle();
       for(const player of room.players) player.tiles=[...room.puzzle.start]; room.dishes=pickDishes();
+      room.quiz=[];
     }
     return;
   }
@@ -103,7 +108,8 @@ export function applyAction(room: Room, p:Player, input:Action, now:number) {
   const elapsed=now-room.startsAt;
   if(action==="slice" && room.stage===0) {
     const i=input.target;
-    if(i===undefined || !Number.isInteger(i) || i<0 || i>=Math.ceil(durations[0]!/FRUIT_INTERVAL) || elapsed-i*FRUIT_INTERVAL<0 || elapsed-i*FRUIT_INTERVAL>FRUIT_LIFE) throw new GameError("Ce fruit n’est plus à portée.",409);
+    const age=i===undefined?NaN:elapsed-(FRUIT_LAUNCHES[i]??NaN);
+    if(i===undefined || !Number.isInteger(i) || i<0 || i>=FRUIT_COUNT || !(age>=0 && age<=FRUIT_LIFE+FRUIT_GRACE)) throw new GameError("Ce fruit n’est plus à portée.",409);
     if(p.slices.includes(i)) return;
     p.slices.push(i); p.scores[0]!+=fruitFor(i,room.seed).points;
   } else if(action==="answer" && room.stage===1) {

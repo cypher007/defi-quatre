@@ -7,7 +7,7 @@ import { ArrowLeft } from "lucide-react";
 
 const RULES = [
   {
-    how: "Des fruits jaillissent du bas de l'écran toutes les 0,55 s et retombent en 1,8 s. Cliquez dessus ou glissez à travers (souris maintenue ou doigt).",
+    how: "64 fruits jaillissent du bas de l’écran, par vagues de plus en plus serrées, et retombent en moins de 2 s. Glissez le doigt à travers. À la souris, un geste vif suffit, sans maintenir le bouton. Un même geste peut trancher plusieurs fruits.",
     score: "Banane : +100 ; pomme : +50 ; raisins : +150 ; pastèque : +20 ; orange : +80 ; fraise : +120. Piment : −100 points ! Les fruits ont des tailles différentes. Chaque cible ne compte qu'une fois et seulement en l'air. Le score peut devenir négatif.",
   },
   {
@@ -19,7 +19,7 @@ const RULES = [
     score: "100 points par bonne réponse, plus un bonus de rapidité qui décroît de 900 à 0 points en 5 secondes. Réponse immédiate : 1000 points ; après 2,5 secondes : 550. Mauvaise réponse ou absence de réponse : 0.",
   },
   {
-    how: "Une photo (animal, statue, monument ou voiture) est découpée en 9 pièces mélangées, identiques pour tous les joueurs. Glissez une pièce sur une autre pour les échanger, ou touchez les deux l’une après l’autre. Le modèle reste visible et les pièces bien placées sont encadrées en vert.",
+    how: "Une photo (animal, statue, monument ou voiture) est découpée en 9 pièces mélangées, identiques pour tous les joueurs. Glissez une pièce sur une autre pour les échanger, ou touchez les deux l’une après l’autre (au clavier : touches 1 à 9). Le modèle reste visible et les pièces bien placées portent une coche verte.",
     score: "45 secondes maximum. Reconstituer l’image rapporte jusqu’à 2000 points : le gain diminue de 40 points par seconde écoulée, arrondi au point le plus proche (15 s : 1400 ; 30 s : 800), minimum 200. Image incomplète à la fin : 0 point.",
   },
 ];

@@ -1,7 +1,7 @@
 kind = "web"
 previewPath = "/"
 title = "Défi Quatre"
-description = "Un tournoi arcade en français, solo ou jusqu’à quatre joueurs en ligne, avec fruits, quiz IA, fléchettes et labyrinthe."
+description = "Un tournoi arcade en français, solo ou jusqu’à dix joueurs en ligne, avec fruits, quiz IA, plats du monde et puzzle photo."
 version = "1.0.0"
 id = "artifacts/defi-quatre"
 router = "path"

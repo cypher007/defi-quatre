@@ -31,6 +31,9 @@ Tournoi arcade en français, solo ou jusqu’à dix joueurs en ligne : fruits à
 
 ## Architecture decisions
 
+- Polling only writes when the phase, the host or a 4 s presence heartbeat changes; plain reads take no row lock. The client asks again exactly at each deadline (`pollDelay`) and estimates the server clock from the fastest replies (`src/lib/clock.ts`).
+- Rooms open at once: the quiz is written in the background (`quizPendingSince` in the room state) while players are in the lobby or slicing fruit. "Next" after the fruit waits for it, and shows the error if generation failed. A quiz being played is never replaced.
+- Other players' picks are masked in API responses until the answer is revealed.
 - Polling with server timestamps rather than process-local WebSockets keeps rooms compatible with scaled instances and lets reloads recover state. PostgreSQL row locks serialize simultaneous actions.
 - Nicknames and unguessable per-player session capabilities are guest game identities, not user accounts. Never expose stored token hashes or quiz solutions prematurely.
 - Quiz questions are generated using Replit AI Integrations for OpenAI, schema-validated, and cached briefly to reduce startup latency and credit use. Generation failures are visible, never disguised with a static quiz.
@@ -41,7 +44,7 @@ Tournoi arcade en français, solo ou jusqu’à dix joueurs en ligne : fruits à
 - Home, invitation links/codes, readiness lobby, shared countdown, live scores, stage rankings, final scores, replay/rematch and rules.
 - All players receive the same quiz, fruit sequence and puzzle within a room. A rematch prepares a fresh quiz and puzzle.
 - Four stages: 35s fruit; ten 10s quiz questions; 50s for ten dish photos (5s each); 45s photo puzzle.
-- Fruits: banana 100, apple 50, grapes 150, watermelon 20, orange 80, strawberry 120; chili subtracts 100 and can make scores negative. Different fruit sizes affect hit areas. The server and browser share deterministic types, sizes and points.
+- Fruits: banana 100, apple 50, grapes 150, watermelon 20, orange 80, strawberry 120; chili subtracts 100 and can make scores negative. Different fruit sizes affect hit areas. 64 fruits come in waves that tighten (`FRUIT_LAUNCHES`), each type once per run of seven; the server accepts a cut up to 400 ms late for slow networks. `fruit-engine.ts` draws pre-rendered 3D atlases (`public/fruits`, 8 columns: 24 turning frames, then 8 frames of a half) with gravity, juice and stains; `fruit-art.ts` is the fallback while they load. The server and browser share deterministic types, sizes and points.
 - Puzzle: 3x3 photo (animals, statues, monuments, cars), players swap two pieces; faster completion earns more, up to 2000 minus 40 per elapsed second (rounded), minimum 200; unfinished earns zero. The server holds each player's arrangement; the client queues swaps in order. Photos in `public/puzzle`, credits in `puzzle-credits.json`.
 - Quiz: 100 points for a correct answer plus a time-based bonus up to 900 points; incorrect and missing answers get zero.
 - Dishes: photo plus three countries; 100 points plus up to 900 for speed. The bank in `game-dishes.ts` spans five continents; photos (neutral filenames) live in `public/plats` with required Wikimedia credits in `photo-credits.json`.
@@ -59,6 +62,9 @@ Tournoi arcade en français, solo ou jusqu’à dix joueurs en ligne : fruits à
 
 ## Gotchas
 
+- A round uses the full-screen `.arena` layout and must fit without scrolling. Check 360x600, 390x780, sideways 800x360 and 1366x720. Variants `short:` and `flat:` target small and sideways phones.
+- Project classes (`.ticket`, `.btn-arcade`…) live in `@layer components`, so Tailwind utilities override them.
+- Fonts are self-hosted in `public/fonts` (SIL OFL). Do not add Google Fonts links back.
 - AI generation uses billable Replit credits and can take longer on the first room.
 - Each AI question is validated and independently audited; approved ones accumulate across up to three attempts, then ten are chosen with at most three per continent. AI review is not external source verification.
 - Bound generation/audit to 105 seconds so a failure returns JSON before the observed 120-second preview request timeout.

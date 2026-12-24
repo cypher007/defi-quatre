@@ -1,22 +1,30 @@
-import { PUZZLE_DURATION_MS } from "@workspace/game-rules";
-export { FRUIT_INTERVAL, FRUIT_LIFE } from "@workspace/game-rules";
-import { FRUIT_LIFE } from "@workspace/game-rules";
+import { FRUIT_LIFE, fruitNoise, PUZZLE_DURATION_MS } from "@workspace/game-rules";
 export type Session = { token: string; playerId: string; code: string };
 const KEY = "defi4.session";
 
+/** Per-tab first, so two players can share a browser; the copy survives a phone closing the tab. */
 export function loadSession(): Session | null {
   try {
-    const raw = sessionStorage.getItem(KEY);
+    const raw = sessionStorage.getItem(KEY) ?? localStorage.getItem(KEY);
     return raw ? (JSON.parse(raw) as Session) : null;
   } catch {
     return null;
   }
 }
 export function saveSession(s: Session) {
-  sessionStorage.setItem(KEY, JSON.stringify(s));
+  const raw = JSON.stringify(s);
+  for (const store of ["sessionStorage", "localStorage"] as const) {
+    try { window[store].setItem(KEY, raw); } catch { /* Private browsing can deny storage. */ }
+  }
 }
 export function clearSession() {
-  sessionStorage.removeItem(KEY);
+  const token = loadSession()?.token;
+  try {
+    sessionStorage.removeItem(KEY);
+    // Another tab may own the shared copy.
+    const shared = localStorage.getItem(KEY);
+    if (shared && (JSON.parse(shared) as Session).token === token) localStorage.removeItem(KEY);
+  } catch { /* Nothing stored. */ }
 }
 
 export const STAGES = [
@@ -30,10 +38,23 @@ export const PLAYER_COLORS = ["hsl(6 84% 54%)", "hsl(172 58% 34%)", "hsl(262 52%
 
 export const assetUrl = (path: string) => `${import.meta.env.BASE_URL}${path}`;
 
-export function fruitPos(i: number, seed: number, age: number) {
-  const x = 0.1 + ((i * 37 + seed) % 80) / 100;
-  const y = 0.95 - 0.8 * Math.sin((Math.PI * age) / FRUIT_LIFE);
-  return { x, y };
+export type Flight = { life: number; rise: number; x0: number; x1: number; phase: number; turn: number; tilt: number };
+const START_Y = 1.12;
+/** Throw of a fruit, the same for every player: one gravity for all, so higher throws last longer. */
+export function fruitFlight(i: number, seed: number): Flight {
+  const life = FRUIT_LIFE * (0.83 + 0.17 * fruitNoise(i, seed, 2));
+  // The golden ratio spreads neighbours, so fruits of one wave do not overlap.
+  const x0 = 0.12 + 0.76 * ((i * 0.618034 + fruitNoise(0, seed, 3)) % 1);
+  const x1 = Math.max(0.1, Math.min(0.9, x0 + (0.5 - x0) * 0.35 + (fruitNoise(i, seed, 4) - 0.5) * 0.3));
+  return {
+    life, x0, x1, rise: 0.94 * (life / FRUIT_LIFE) ** 2, phase: fruitNoise(i, seed, 5),
+    turn: (0.7 + 0.7 * fruitNoise(i, seed, 6)) * (fruitNoise(i, seed, 7) < 0.5 ? -1 : 1), tilt: (fruitNoise(i, seed, 8) - 0.5) * 1.6,
+  };
+}
+/** Position in screen fractions: a true parabola. */
+export function flightPos(f: Flight, age: number) {
+  const t = age / f.life;
+  return { x: f.x0 + (f.x1 - f.x0) * t, y: START_Y - f.rise * 4 * t * (1 - t) };
 }
 
 export function errorMessage(err: unknown): string {

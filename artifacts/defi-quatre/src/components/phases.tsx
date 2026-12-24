@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import type { GameRoom, GamePlayer } from "@workspace/api-client-react";
-import type { Act } from "@/hooks/use-game-room";
+import { useClock, type Act } from "@/hooks/use-game-room";
+import { FruitLegend } from "@/components/stages/fruit-stage";
+import { Confetti } from "@/components/confetti";
 import { PLAYER_COLORS, STAGES, inviteLink } from "@/lib/game";
 import { MAX_PLAYERS } from "@workspace/game-rules";
 import { StageIcon, PigeonSvg } from "@/components/brand";
-import { Check, Copy, Crown, Link2, LogOut, Play, RotateCcw, WifiOff, ArrowRight } from "lucide-react";
+import { Check, Copy, Crown, Link2, LogOut, Play, RotateCcw, WifiOff, ArrowRight, Share2 } from "lucide-react";
 import { sfx, celebrate } from "@/lib/sound";
 import { RewardGifts } from "@/components/reward-gifts";
 
@@ -40,6 +42,15 @@ export function Lobby({ room, me, act, onLeave }: { room: GameRoom; me: GamePlay
     }
   };
 
+  const share = async () => {
+    const url = inviteLink(room.code);
+    try {
+      await navigator.share({ title: "Défi Quatre", text: `Rejoins-moi sur Défi Quatre, salon ${room.code} !`, url });
+    } catch (err) {
+      if ((err as Error).name !== "AbortError") await copy(url, "link");
+    }
+  };
+
   const start = async () => {
     setBusy(true);
     if (!me.ready) await act({ action: "ready", ready: true });
@@ -57,6 +68,7 @@ export function Lobby({ room, me, act, onLeave }: { room: GameRoom; me: GamePlay
               <span data-testid="text-room-code" className="font-mono text-5xl font-bold tracking-[0.2em] sm:text-6xl">{room.code}</span>
             </div>
             <div className="mt-4 flex flex-wrap gap-2">
+              {"share" in navigator && <button data-testid="button-share" onClick={share} className="btn-arcade bg-primary py-2 text-sm text-primary-foreground"><Share2 size={16} /> Inviter</button>}
               <button data-testid="button-copy-code" onClick={() => copy(room.code, "code")} className="btn-arcade bg-card py-2 text-sm">
                 {copied === "code" ? <Check size={16} /> : <Copy size={16} />} Code
               </button>
@@ -68,7 +80,7 @@ export function Lobby({ room, me, act, onLeave }: { room: GameRoom; me: GamePlay
           </>
         )}
         {room.solo && <h2 className="mt-2 font-display text-4xl font-extrabold">Vous contre le chrono</h2>}
-        <ol className="mt-6 space-y-3">
+        <ol className={`mt-6 space-y-3 ${room.solo ? "" : "hidden lg:block"}`}>
           {STAGES.map((s, i) => (
             <li key={i} className="flex items-center gap-3">
               <StageIcon stage={i} size={36} />
@@ -81,7 +93,7 @@ export function Lobby({ room, me, act, onLeave }: { room: GameRoom; me: GamePlay
         </ol>
       </section>
 
-      <section className="ticket rise p-6" style={{ animationDelay: "80ms" }}>
+      <section className={`ticket rise p-6 lg:order-none ${room.solo ? "order-first" : ""}`} style={{ animationDelay: "80ms" }}>
         <div className="flex items-center justify-between">
           <h2 className="font-display text-2xl font-extrabold">Joueurs {room.players.length}/{MAX_PLAYERS}</h2>
           <button data-testid="button-leave" onClick={onLeave} className="focus-ring flex items-center gap-1 rounded-full px-3 py-1 text-sm hover:bg-muted"><LogOut size={14} /> Quitter</button>
@@ -122,27 +134,44 @@ export function Lobby({ room, me, act, onLeave }: { room: GameRoom; me: GamePlay
   );
 }
 
-export function Countdown({ room, now }: { room: GameRoom; now: number }) {
-  const left = Math.ceil((room.startsAt - now) / 1000);
-  const n = Math.max(1, Math.min(3, left));
+export function Countdown({ room, getNow }: { room: GameRoom; getNow: () => number }) {
+  const n = useClock(getNow, (now) => Math.max(1, Math.min(3, Math.ceil((room.startsAt - now) / 1000))));
   const s = STAGES[room.stage];
-  const lastN = useRef(0);
-  useEffect(() => {
-    if (n !== lastN.current) { lastN.current = n; sfx.tick(); }
-  }, [n]);
+  useEffect(() => { sfx.tick(); }, [n]);
   return (
-    <div className="grid min-h-[60dvh] place-items-center text-center">
-      <div>
-        <div className="mx-auto w-fit"><StageIcon stage={room.stage} size={72} /></div>
-        <p className="mt-3 font-mono text-sm uppercase tracking-widest">Épreuve {room.stage + 1}/4</p>
-        <h2 className="font-display text-4xl font-extrabold sm:text-6xl">{s.name}</h2>
-        <p className="mt-2 text-muted-foreground">{s.tagline}</p>
-        <div key={n} className="pop-in mx-auto mt-8 grid h-40 w-40 place-items-center rounded-full border-[3px] border-foreground font-display text-8xl font-extrabold text-primary-foreground shadow-[6px_6px_0_hsl(252_38%_15%)]" style={{ background: s.color }} data-testid="text-countdown">
+    <div className={`arena place-content-center items-center px-5 text-center ${room.stage === 0 ? "arena-wood text-white" : ""}`}>
+      <span className="shrink-0 flat:hidden"><StageIcon stage={room.stage} size={72} /></span>
+      <p className="mt-3 font-mono text-sm uppercase tracking-widest">Épreuve {room.stage + 1}/4</p>
+      <h2 className="font-display text-4xl font-extrabold sm:text-6xl flat:text-3xl">{s.name}</h2>
+      <p className="mt-2 max-w-md opacity-80">{s.tagline}</p>
+      <div className="relative my-8 h-40 w-40 shrink-0 short:my-5 short:h-32 short:w-32 flat:my-3 flat:h-24 flat:w-24">
+        <span key={n} aria-hidden className="ripple absolute inset-0 rounded-full" style={{ background: s.color }} />
+        <div key={`n${n}`} className="slam absolute inset-0 grid place-items-center rounded-full border-[3px] border-foreground font-display text-8xl font-extrabold flat:text-6xl text-primary-foreground shadow-[0_8px_0_hsl(252_38%_15%)]" style={{ background: s.color }} data-testid="text-countdown">
           {n}
         </div>
       </div>
+      {room.stage === 0 && <FruitLegend />}
     </div>
   );
+}
+
+/** Counts up to the score, so results feel earned. */
+function CountUp({ value }: { value: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const el = ref.current!;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches || !value) { el.textContent = String(value); return; }
+    let raf = 0;
+    const start = performance.now();
+    const loop = (t: number) => {
+      const k = Math.min(1, Math.max(0, (t - start) / 900));
+      el.textContent = String(Math.round(value * (1 - (1 - k) ** 3)));
+      if (k < 1) raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [value]);
+  return <span ref={ref} className="tabular-nums" aria-label={String(value)}>{value}</span>;
 }
 
 function Podium({ rows, meId, field }: { rows: { p: GamePlayer; i: number; v: number }[]; meId: string; field: string }) {
@@ -156,10 +185,10 @@ function Podium({ rows, meId, field }: { rows: { p: GamePlayer; i: number; v: nu
           <div className="flex-1">
             <div className="flex justify-between">
               <span className={`font-bold ${r.p.id === meId ? "underline decoration-accent decoration-4" : ""}`}>{r.p.nickname}</span>
-              <span className="font-mono font-bold">{r.v} <span className="text-xs opacity-60">{field}</span></span>
+              <span className="font-mono font-bold"><CountUp value={r.v} /> <span className="text-xs opacity-60">{field}</span></span>
             </div>
             <div className="mt-1 h-3 overflow-hidden rounded-full border-2 border-foreground bg-card">
-              <div className="h-full origin-left transition-transform duration-700" style={{ transform: `scaleX(${Math.max(0, r.v / max)})`, background: PLAYER_COLORS[r.i % PLAYER_COLORS.length] }} />
+              <div className="grow h-full origin-left" style={{ transform: `scaleX(${Math.max(0, r.v / max)})`, background: PLAYER_COLORS[r.i % PLAYER_COLORS.length] }} />
             </div>
           </div>
         </li>
@@ -175,6 +204,7 @@ export function StageResults({ room, me, act }: { room: GameRoom; me: GamePlayer
   const isHost = room.hostId === me.id;
   const rows = room.players.map((p, i) => ({ p, i, v: p.scores[st] ?? 0 })).sort((a, b) => b.v - a.v);
   const totals = room.players.map((p, i) => ({ p, i, v: p.total })).sort((a, b) => b.v - a.v);
+  const quizReady = st !== 0 || room.quiz.length === 10;
   useEffect(() => { celebrate(`${room.code}:${room.startsAt}:stage:${st}`); }, [room.code, room.startsAt, st]);
   return (
     <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
@@ -197,14 +227,14 @@ export function StageResults({ room, me, act }: { room: GameRoom; me: GamePlayer
           </ol>
         </div>
         <p className="mt-5 font-display text-2xl font-extrabold text-primary-foreground [text-shadow:2px_2px_0_hsl(252_38%_15%)]">{s.interlude}</p>
-        <div className="mt-auto pt-6">
+        <div className="sticky bottom-3 mt-auto pt-6 flat:static">
           {isHost ? (
             <button data-testid="button-next" disabled={busy} onClick={async () => {
               setBusy(true);
               await act({ action: "next" });
               setBusy(false);
             }} className="btn-arcade w-full bg-accent text-lg">
-              {st < 3 ? `Épreuve suivante : ${STAGES[st + 1].name}` : "Voir le podium final"} <ArrowRight size={18} />
+              {busy && !quizReady ? "Le quiz IA se termine…" : st < 3 ? <><span className="sm:hidden">Suite : {STAGES[st + 1].name}</span><span className="hidden sm:inline">Épreuve suivante : {STAGES[st + 1].name}</span></> : "Voir le podium final"} <ArrowRight size={18} />
             </button>
           ) : (
             <p className="rounded-full border-2 border-foreground bg-card px-4 py-3 text-center text-sm font-semibold">L'hôte lance la suite…</p>
@@ -215,34 +245,49 @@ export function StageResults({ room, me, act }: { room: GameRoom; me: GamePlayer
   );
 }
 
+/** Best solo total, kept on this device. */
+function soloRecord(total: number | null) {
+  if (total === null) return "";
+  try {
+    const best = Number(localStorage.getItem("defi4.best") ?? "0");
+    if (total > best) localStorage.setItem("defi4.best", String(total));
+    if (total > best) return best > 0 ? `Nouveau record ! L’ancien était de ${best} points.` : "Premier record posé. À battre la prochaine fois !";
+    return `Votre record reste à ${best} points.`;
+  } catch {
+    return "Votre record à battre pour la prochaine fois.";
+  }
+}
+
 export function FinalResults({ room, me, act, onLeave }: { room: GameRoom; me: GamePlayer; act: Act; onLeave: () => void }) {
   const [busy, setBusy] = useState(false);
   const isHost = room.hostId === me.id;
   const totals = room.players.map((p, i) => ({ p, i, v: p.total })).sort((a, b) => b.v - a.v);
   const winner = totals[0];
+  const [record] = useState(() => soloRecord(room.solo ? me.total : null));
   useEffect(() => { celebrate(`${room.code}:${room.startsAt}:final`); }, [room.code, room.startsAt]);
   return (
     <div className="space-y-6">
-      <section className="ticket relative overflow-hidden bg-foreground p-8 text-center text-background">
+      {(room.solo || winner?.p.id === me.id) && <Confetti pieces={180} />}
+      <section className="ticket relative overflow-hidden bg-foreground bg-none p-8 text-center text-background">
         <div className="absolute -left-6 top-4 opacity-30 wobble"><PigeonSvg size={110} free /></div>
         <p className="font-mono text-xs uppercase tracking-widest opacity-70">Tournoi terminé</p>
         <h2 className="pop-in mt-2 font-display text-5xl font-extrabold sm:text-7xl" data-testid="text-winner">
-          {room.solo ? `${winner?.v ?? 0} points` : winner?.p.id === me.id ? "Victoire !" : `${winner?.p.nickname} l'emporte`}
+          {room.solo ? <><CountUp value={winner?.v ?? 0} /> points</> : winner?.p.id === me.id ? "Victoire !" : `${winner?.p.nickname} l'emporte`}
         </h2>
-        <p className="mt-2 opacity-80">{room.solo ? "Votre record à battre pour la prochaine fois." : "Les quatre épreuves ont parlé."}</p>
+        <p className="mt-2 opacity-80">{room.solo ? record : "Les quatre épreuves ont parlé."}</p>
       </section>
-      <section className="ticket overflow-x-auto p-6">
-        <table className="w-full min-w-[520px] text-left">
+      <section className="ticket overflow-x-auto p-4 sm:p-6">
+        <table className="w-full text-left text-xs sm:text-base">
           <thead className="font-mono text-xs uppercase opacity-60">
-            <tr><th className="pb-2">#</th><th>Joueur</th>{STAGES.map((s) => <th key={s.short} className="text-right">{s.short}</th>)}<th className="text-right">Total</th></tr>
+            <tr><th className="pb-2">#</th><th>Joueur</th>{STAGES.map((s) => <th key={s.short} className="text-right"><span className="hidden sm:inline">{s.short}</span><span className="inline-block sm:hidden" aria-label={s.short}><StageIcon stage={STAGES.indexOf(s)} size={22} /></span></th>)}<th className="text-right">Total</th></tr>
           </thead>
           <tbody>
             {totals.map((r, k) => (
               <tr key={r.p.id} className={`rise border-t-2 border-foreground/10 ${r.p.id === me.id ? "bg-accent/40" : ""}`} style={{ animationDelay: `${k * 100}ms` }}>
                 <td className="py-3 font-display text-2xl font-extrabold">{k + 1}</td>
-                <td className="font-bold">{r.p.nickname}</td>
+                <td className="max-w-[6.5rem] truncate font-bold sm:max-w-none">{r.p.nickname}</td>
                 {r.p.scores.map((v, j) => <td key={j} className="text-right font-mono">{v}</td>)}
-                <td className="text-right font-mono text-lg font-bold">{r.v}</td>
+                <td className="text-right font-mono text-sm font-bold sm:text-lg">{r.v}</td>
               </tr>
             ))}
           </tbody>
@@ -256,7 +301,7 @@ export function FinalResults({ room, me, act, onLeave }: { room: GameRoom; me: G
             await act({ action: "replay" });
             setBusy(false);
           }} className="btn-arcade bg-primary text-lg text-primary-foreground">
-            <RotateCcw size={18} className={busy ? "animate-spin" : ""} /> {busy ? "Nouveau quiz IA…" : room.solo ? "Rejouer" : "Revanche"}
+            <RotateCcw size={18} className={busy ? "animate-spin" : ""} /> {room.solo ? "Rejouer" : "Revanche"}
           </button>
         ) : (
           <p className="self-center text-sm text-muted-foreground">L'hôte peut lancer la revanche.</p>

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { makeRoom, makePlayer, applyAction, tick, view, durations } from "./game-engine";
 import type { Question } from "./game-types";
-import { FRUIT_TYPES, fruitFor, PUZZLE_DURATION_MS, puzzleScore } from "@workspace/game-rules";
+import { FRUIT_COUNT, FRUIT_GRACE, FRUIT_LAUNCHES, FRUIT_LIFE, FRUIT_TYPES, fruitFor, PUZZLE_DURATION_MS, puzzleScore } from "@workspace/game-rules";
 import { RoomActionResponse } from "@workspace/api-zod";
 
 const quiz:Question[]=Array.from({length:10},(_,i)=>({text:`Question ${i}`,options:["a","b","c","d"],category:"Test",correct:i%4,explanation:"Explication"}));
@@ -23,11 +23,30 @@ test("Fruits: points et déduplication, cibles expirées rejetées",()=>{
   const room=makeRoom("Solo",true,quiz,"a"),p=room.players[0]!,now=Date.now();
   room.phase="playing";room.startsAt=now;room.endsAt=now+35000;
   room.seed=0;
-  applyAction(room,p,{action:"slice",target:0},now+100);
-  applyAction(room,p,{action:"slice",target:0},now+200);
-  assert.equal(p.scores[0],100);
-  assert.throws(()=>applyAction(room,p,{action:"slice",target:1},now));
-  assert.throws(()=>applyAction(room,p,{action:"slice",target:0},now+2000));
+  const first=FRUIT_LAUNCHES[0]!;
+  applyAction(room,p,{action:"slice",target:0},now+first+100);
+  applyAction(room,p,{action:"slice",target:0},now+first+200);
+  assert.equal(p.scores[0],fruitFor(0,0).points);
+  assert.throws(()=>applyAction(room,p,{action:"slice",target:1},now+FRUIT_LAUNCHES[1]!-1));
+  applyAction(room,p,{action:"slice",target:1},now+FRUIT_LAUNCHES[1]!+FRUIT_LIFE+FRUIT_GRACE);
+  assert.throws(()=>applyAction(room,p,{action:"slice",target:2},now+FRUIT_LAUNCHES[2]!+FRUIT_LIFE+FRUIT_GRACE+1));
+  assert.throws(()=>applyAction(room,p,{action:"slice",target:FRUIT_COUNT},now+34000));
+});
+test("Fruits: 64 fruits en vagues, tous retombés avant la fin, chaque type une fois par série de sept",()=>{
+  assert.equal(FRUIT_COUNT,64);
+  assert.ok(FRUIT_LAUNCHES.every((t,i)=>i===0 || t>FRUIT_LAUNCHES[i-1]!));
+  assert.ok(FRUIT_LAUNCHES.at(-1)!+FRUIT_LIFE<=durations[0]!);
+  for(const seed of [0,7,99999]) for(let bag=0;bag<9;bag++)
+    assert.equal(new Set(Array.from({length:7},(_,k)=>fruitFor(bag*7+k,seed).kind)).size,7);
+});
+test("Choix des autres joueurs masqués jusqu’à la révélation",()=>{
+  const room=makeRoom("Hôte",false,quiz,"a"),now=Date.now(),host=room.players[0]!,guest=makePlayer("Invité","b",now);
+  room.players.push(guest);room.phase="playing";room.stage=1;room.startsAt=now;room.endsAt=now+100000;
+  applyAction(room,guest,{action:"answer",question:0,answer:3},now+100);
+  assert.equal(view(room,now+200,host.id).players[1]!.answers[0],0);
+  assert.equal(view(room,now+200,guest.id).players[1]!.answers[0],3);
+  assert.equal(view(room,now+10000,host.id).players[1]!.answers[0],3);
+  assert.equal(view(room,now+200,host.id).players[1]!.answers[1],-1);
 });
 test("Fruits: barème de chaque type, tailles distinctes, piment négatif dédupliqué et score public",()=>{
   assert.deepEqual(FRUIT_TYPES.map(f=>f.points),[100,50,150,20,80,120,-100]);
@@ -35,10 +54,10 @@ test("Fruits: barème de chaque type, tailles distinctes, piment négatif dédup
   for(let seed=0;seed<FRUIT_TYPES.length;seed++){
     const room=makeRoom("Solo",true,quiz,"a"),p=room.players[0]!,now=Date.now();
     room.seed=seed;room.phase="playing";room.startsAt=now;room.endsAt=now+durations[0]!;
-    applyAction(room,p,{action:"slice",target:0},now+100);
-    applyAction(room,p,{action:"slice",target:0},now+200);
+    applyAction(room,p,{action:"slice",target:0},now+500);
+    applyAction(room,p,{action:"slice",target:0},now+600);
     assert.equal(p.scores[0],fruitFor(0,seed).points);
-    const publicRoom=RoomActionResponse.parse(view(room,now+200));
+    const publicRoom=RoomActionResponse.parse(view(room,now+600));
     assert.equal(publicRoom.players[0]!.total,fruitFor(0,seed).points);
     assert.equal(p.slices.length,1);
   }

@@ -1,7 +1,21 @@
 /** Shared deterministic rules: the browser displays what the server scores. */
 export const MAX_PLAYERS = 10;
-export const FRUIT_INTERVAL = 550;
+/** Longest flight of a fruit, from below the screen and back. */
 export const FRUIT_LIFE = 1800;
+/** A cut is played on screen before it reaches the server: tolerate a slow network. */
+export const FRUIT_GRACE = 400;
+/**
+ * Launch times (ms). Fruits come in waves that grow and tighten during the 35 s round.
+ * Same total as a steady stream (64), so the scoring scale is unchanged; the last
+ * fruit lands before the round ends.
+ */
+const WAVES = [1, 1, 2, 1, 2, 3, 1, 2, 3, 2, 3, 1, 4, 2, 3, 4, 1, 3, 4, 2, 5, 3, 5, 6];
+export const FRUIT_LAUNCHES: readonly number[] = WAVES.flatMap((size, wave) => {
+  const progress = wave / (WAVES.length - 1);
+  const start = 250 + 32000 * (progress + 0.12 * progress * (1 - progress));
+  return Array.from({ length: size }, (_, k) => Math.round(start + k * (150 - 40 * progress)));
+});
+export const FRUIT_COUNT = FRUIT_LAUNCHES.length;
 export const FRUIT_TYPES = [
   { kind: "banana", name: "Banane", points: 100, radius: 1.05 },
   { kind: "apple", name: "Pomme", points: 50, radius: 1 },
@@ -12,8 +26,22 @@ export const FRUIT_TYPES = [
   { kind: "chili", name: "Piment", points: -100, radius: .78 },
 ] as const;
 export type FruitKind = typeof FRUIT_TYPES[number]["kind"];
+/** Deterministic pseudo-random number in [0, 1), identical on every device. */
+export function fruitNoise(index: number, seed: number, salt = 0) {
+  let h = Math.imul(index + 1, 374761393) ^ Math.imul(seed + 7, 668265263) ^ Math.imul(salt + 13, 1274126177);
+  h = Math.imul(h ^ (h >>> 15), 2246822519);
+  h = Math.imul(h ^ (h >>> 13), 3266489917);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+/** Every run of seven holds each type once, in an order that cannot be memorised. */
 export function fruitFor(index: number, seed: number) {
-  return FRUIT_TYPES[((index + seed) % FRUIT_TYPES.length + FRUIT_TYPES.length) % FRUIT_TYPES.length]!;
+  const size = FRUIT_TYPES.length, bag = Math.floor(index / size);
+  const order = FRUIT_TYPES.map((_, i) => i);
+  for (let i = size - 1; i > 0; i--) {
+    const j = Math.floor(fruitNoise(bag * size + i, seed, 1) * (i + 1));
+    [order[i], order[j]] = [order[j]!, order[i]!];
+  }
+  return FRUIT_TYPES[order[index % size]!]!;
 }
 export const PUZZLE_SIDE = 3;
 export const PUZZLE_DURATION_MS = 45000;

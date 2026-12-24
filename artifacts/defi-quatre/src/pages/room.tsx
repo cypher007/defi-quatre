@@ -1,12 +1,13 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useParams } from "wouter";
-import { useGameRoom, useServerNow } from "@/hooks/use-game-room";
+import { useClock, useGameRoom, useWakeLock } from "@/hooks/use-game-room";
 import { TopBar } from "@/components/brand";
-import { MiniScoreboard, TimerBar } from "@/components/scoreboard";
+import { Hud, MiniScoreboard } from "@/components/scoreboard";
 import { Countdown, FinalResults, Lobby, StageResults } from "@/components/phases";
 import { FruitStage } from "@/components/stages/fruit-stage";
 import { QuizStage } from "@/components/stages/quiz-stage";
 import { DishStage } from "@/components/stages/dish-stage";
+import { preloadFruits } from "@/components/stages/fruit-engine";
 import { PuzzleStage } from "@/components/stages/puzzle-stage";
 import { STAGES, assetUrl, clearSession, errorMessage, errorStatus } from "@/lib/game";
 import { sfx, setAudioScene } from "@/lib/sound";
@@ -19,8 +20,25 @@ export default function RoomPage() {
   useEffect(() => { document.title = `Salon ${code} — Défi Quatre`; }, [code]);
   const [, navigate] = useLocation();
   const { session, query, act, getNow } = useGameRoom(code);
-  const now = useServerNow(getNow, 100);
-  const room = query.data;
+  const data = query.data;
+  // The round opens on the shared clock, without waiting for the next reply.
+  const begun = useClock(getNow, (now) => data?.phase === "countdown" && now >= data.startsAt);
+  // Leave the finished picture on screen for a moment before the ranking.
+  const puzzleDone = data?.phase === "results" && data.stage === 3 && !!data.players.find((p) => p.id === session?.playerId)?.solved;
+  const sawPuzzle = useRef(false);
+  const [admired, setAdmired] = useState(false);
+  useEffect(() => {
+    if (data?.phase === "playing") { sawPuzzle.current = data.stage === 3; setAdmired(false); }
+    if (!puzzleDone) return;
+    const id = setTimeout(() => setAdmired(true), 2200);
+    return () => clearTimeout(id);
+  }, [data?.phase, data?.stage, puzzleDone]);
+  const admiring = puzzleDone && sawPuzzle.current && !admired;
+  const room = data && (begun || admiring) ? { ...data, phase: "playing" as const } : data;
+  const inRound = room?.phase === "playing" || room?.phase === "countdown";
+  useWakeLock(inRound);
+  const [pendingFruit, setPendingFruit] = useState(0);
+  useEffect(preloadFruits, []);
   const me = room?.players.find((p) => p.id === session?.playerId);
 
   useEffect(() => {
@@ -32,7 +50,7 @@ export default function RoomPage() {
     if (room && room.phase === "playing" && lastPhase.current === "countdown") sfx.go();
     if (room && room.phase === "countdown" && lastPhase.current !== "countdown") sfx.transition();
     if (room) lastPhase.current = room.phase;
-  }, [room?.phase, room]);
+  }, [room?.phase]);
   useEffect(() => {
     if (!room) return;
     const stages: AudioScene[] = ["fruits", "quiz", "dishes", "puzzle"];
@@ -42,7 +60,11 @@ export default function RoomPage() {
   // Load the photos ahead of time: each dish only stays 5 seconds.
   const photos = room && [...room.dishes.map((d) => d.image), room.puzzle.image].join("|");
   useEffect(() => {
-    photos?.split("|").forEach((path) => { new Image().src = assetUrl(path); });
+    photos?.split("|").forEach((path) => {
+      const image = new Image();
+      image.src = assetUrl(path);
+      void image.decode?.().catch(() => {});
+    });
   }, [photos]);
 
   const leave = async () => {
@@ -101,21 +123,37 @@ export default function RoomPage() {
   }
 
   const reconnecting = query.isError;
-  const stage = STAGES[room.stage] ?? STAGES[0];
-  const remaining = (room.endsAt - now) / 1000;
+  const banner = reconnecting && (
+        <div className="mx-3 mt-2 flex items-center gap-2 rounded-full border-2 border-foreground bg-accent px-4 py-2 text-sm font-semibold" role="status" data-testid="status-reconnecting">
+          <WifiOff size={16} /> Reconnexion au serveur… les actions peuvent échouer.
+        </div>
+      );
+
+  if (room.phase === "countdown") return <Countdown room={room} getNow={getNow} />;
+  if (room.phase === "playing") {
+    const score = (me.scores[room.stage] ?? 0) + (room.stage === 0 ? pendingFruit : 0);
+    return (
+      <div className={`arena ${room.stage === 0 ? "arena-wood" : ""}`}>
+        <Hud room={room} meId={me.id} score={score} total={me.total} getNow={getNow} overlay={room.stage === 0} />
+        {banner}
+        <main key={room.stage} className="flex min-h-0 flex-1 flex-col">
+          {room.stage === 0 && <FruitStage room={room} act={act} getNow={getNow} onLocalScore={setPendingFruit} />}
+          {room.stage === 1 && <QuizStage room={room} me={me} act={act} getNow={getNow} />}
+          {room.stage === 2 && <DishStage room={room} me={me} act={act} getNow={getNow} />}
+          {room.stage === 3 && <PuzzleStage room={room} me={me} act={act} getNow={getNow} />}
+        </main>
+      </div>
+    );
+  }
 
   return (
     <Shell>
-      {reconnecting && (
-        <div className="mb-4 flex items-center gap-2 rounded-full border-2 border-foreground bg-accent px-4 py-2 text-sm font-semibold" role="status" data-testid="status-reconnecting">
-          <WifiOff size={16} /> Reconnexion au serveur… les actions peuvent échouer.
-        </div>
-      )}
+      {banner}
       {room.phase !== "lobby" && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-widest">
             {STAGES.map((s, i) => (
-              <span key={i} className={`h-2.5 w-8 rounded-full border border-foreground ${i < room.stage || (i === room.stage && room.phase !== "countdown" && room.phase !== "playing") ? "" : i === room.stage ? "animate-pulse" : "opacity-30"}`} style={{ background: i <= room.stage ? s.color : "transparent" }} />
+              <span key={i} className={`h-2.5 w-8 rounded-full border border-foreground ${i <= room.stage ? "" : "opacity-30"}`} style={{ background: i <= room.stage ? s.color : "transparent" }} />
             ))}
             {!room.solo && <span className="ml-2">Salon {room.code}</span>}
           </div>
@@ -124,20 +162,6 @@ export default function RoomPage() {
       )}
 
       {room.phase === "lobby" && <Lobby room={room} me={me} act={act} onLeave={leave} />}
-      {room.phase === "countdown" && <Countdown room={room} now={now} />}
-      {room.phase === "playing" && (
-        <div key={room.stage} className="rise space-y-4">
-          <div className="flex flex-wrap items-end justify-between gap-2">
-            <h1 className="font-display text-3xl font-extrabold sm:text-4xl">{stage.name}</h1>
-            <span className="font-mono text-sm">Votre score : <b data-testid="text-my-stage-score">{me.scores[room.stage] ?? 0}</b> · total <b>{me.total}</b></span>
-          </div>
-          <TimerBar remaining={remaining} total={stage.duration} color={stage.color} />
-          {room.stage === 0 && <FruitStage room={room} act={act} getNow={getNow} ownScore={me.scores[0] ?? 0} />}
-          {room.stage === 1 && <QuizStage room={room} me={me} act={act} now={now} />}
-          {room.stage === 2 && <DishStage room={room} me={me} act={act} now={now} />}
-          {room.stage === 3 && <PuzzleStage room={room} me={me} act={act} getNow={getNow} />}
-        </div>
-      )}
       {room.phase === "results" && <StageResults key={room.stage} room={room} me={me} act={act} />}
       {room.phase === "finished" && <FinalResults room={room} me={me} act={act} onLeave={leave} />}
     </Shell>

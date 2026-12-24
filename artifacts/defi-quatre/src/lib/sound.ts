@@ -100,13 +100,36 @@ export function blip(freq = 440, dur = .08, type: OscillatorType = "square", vol
   if (!enabled || document.hidden || synth?.context.state !== "running") return;
   synth.tone(freq, synth.context.currentTime, dur, type, volume, synth.effects, freq * 1.6);
 }
+function play(fn: (s: AudioSynth, t: number) => void) {
+  if (!enabled || document.hidden || synth?.context.state !== "running") return;
+  fn(synth, synth.context.currentTime);
+}
+/** Short vibration on phones, silenced with the sound. */
+export function buzz(pattern: number | number[]) {
+  if (enabled) navigator.vibrate?.(pattern);
+}
 export const sfx = {
-  slice: () => blip(660, .09, "sawtooth"),
+  /** Blade, then the wet crunch of the flesh: bigger fruits sound lower. */
+  slice: (size = 1, pan = 0) => {
+    buzz(12);
+    play((s, t) => {
+      s.sweep(t, 5200, 1500, .11, .5, .9, pan);
+      s.sweep(t + .025, 1300 / size, 320 / size, .16, .85, 1.4, pan);
+      s.tone(210 / size, t + .02, .1, "sine", .2, s.effects, 85 / size);
+    });
+  },
+  swing: (pan = 0) => play((s, t) => s.sweep(t, 700, 2600, .16, .16, 1.2, pan)),
+  combo: (count: number) => play((s, t) => [0, 4, 7, 12].slice(0, Math.min(4, count)).forEach((n, i) => s.tone(523 * 2 ** (n / 12), t + i * .06, .16, "triangle", .1))),
+  burn: () => {
+    buzz([30, 40, 70]);
+    play((s, t) => { s.sweep(t, 3200, 500, .38, .5, .7); s.tone(150, t, .32, "sawtooth", .09, s.effects, 60); });
+  },
+  lift: () => { buzz(6); play((s, t) => s.sweep(t, 900, 1900, .06, .16, 1)); },
+  drop: () => { buzz(10); play((s, t) => { s.sweep(t, 1500, 380, .07, .6, .8); s.tone(130, t, .08, "sine", .2, s.effects, 70); }); },
   tick: () => blip(880, .05, "square", .04),
+  hurry: () => play((s, t) => s.tone(1250, t, .045, "sine", .09)),
   go: () => blip(520, .25, "triangle", .08),
-  good: () => { blip(523, .1, "triangle"); setTimeout(() => blip(784, .15, "triangle"), 90); },
-  bad: () => blip(160, .2, "sawtooth"),
-  thud: () => blip(120, .07, "square", .08),
-  step: () => blip(300, .03, "square", .025),
+  good: () => { buzz([12, 40, 12]); blip(523, .1, "triangle"); setTimeout(() => blip(784, .15, "triangle"), 90); },
+  bad: () => { buzz(60); blip(160, .2, "sawtooth"); },
   transition: () => { blip(330, .3, "sine", .06); blip(660, .4, "triangle", .04); },
 };
