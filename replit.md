@@ -1,4 +1,4 @@
-# Défi Quatre
+# Qizl
 
 Tournoi arcade en français, solo ou jusqu’à dix joueurs en ligne : fruits à trancher, dix questions IA de culture générale, dix plats du monde à situer, puis un puzzle photo à reconstituer.
 

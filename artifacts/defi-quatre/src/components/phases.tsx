@@ -45,7 +45,7 @@ export function Lobby({ room, me, act, onLeave }: { room: GameRoom; me: GamePlay
   const share = async () => {
     const url = inviteLink(room.code);
     try {
-      await navigator.share({ title: "Défi Quatre", text: `Rejoins-moi sur Défi Quatre, salon ${room.code} !`, url });
+      await navigator.share({ title: "Qizl", text: `Rejoins-moi sur Qizl, salon ${room.code} !`, url });
     } catch (err) {
       if ((err as Error).name !== "AbortError") await copy(url, "link");
     }

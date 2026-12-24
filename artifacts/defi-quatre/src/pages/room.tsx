@@ -17,7 +17,7 @@ import { AlertTriangle, RefreshCw, WifiOff } from "lucide-react";
 export default function RoomPage() {
   const params = useParams<{ code: string }>();
   const code = (params.code ?? "").toUpperCase();
-  useEffect(() => { document.title = `Salon ${code} — Défi Quatre`; }, [code]);
+  useEffect(() => { document.title = `Salon ${code} — Qizl`; }, [code]);
   const [, navigate] = useLocation();
   const { session, query, act, getNow } = useGameRoom(code);
   const data = query.data;

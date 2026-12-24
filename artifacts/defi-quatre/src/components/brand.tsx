@@ -56,7 +56,7 @@ export function TopBar({ right }: { right?: React.ReactNode }) {
     <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-4">
       <Link href="/" data-testid="link-home" className="focus-ring flex items-center gap-2 rounded-xl">
         <LogoMark size={38} />
-        <span className="font-display text-xl font-extrabold text-3d">Défi Quatre</span>
+        <span className="font-display text-3xl font-extrabold text-3d">Qizl</span>
       </Link>
       <div className="flex items-center gap-2">
         {right}

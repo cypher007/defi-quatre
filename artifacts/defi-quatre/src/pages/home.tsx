@@ -19,7 +19,7 @@ export default function Home() {
   const qc = useQueryClient();
   const invited = new URLSearchParams(window.location.search).get("salon")?.toUpperCase() ?? "";
   const existingSession = loadSession();
-  useEffect(() => { document.title = "Défi Quatre — Tournoi arcade entre amis"; }, []);
+  useEffect(() => { document.title = "Qizl — Tournoi arcade entre amis"; }, []);
   const [nickname, setNickname] = useState(() => { try { return localStorage.getItem("defi4.nick") ?? ""; } catch { return ""; } });
   const [code, setCode] = useState(invited);
   const [mode, setMode] = useState<"solo" | "create" | null>(null);
@@ -81,10 +81,10 @@ export default function Home() {
       <main className="mx-auto grid max-w-6xl gap-8 px-4 pb-16 pt-4 lg:grid-cols-[1.15fr_1fr] lg:pt-10">
         <section className="rise">
           <p className="font-mono text-sm uppercase tracking-widest text-secondary">Tournoi d'arcade entre amis</p>
-          <h1 className="mt-3 font-display text-[clamp(3rem,9vw,6.5rem)] font-extrabold leading-[0.98] text-3d">
-            Quatre épreuves.<br />
-            <span className="text-primary">1 seul</span> vainqueur.
-          </h1>
+          <h1 className="mt-2 font-display text-[clamp(6rem,30vw,12rem)] font-extrabold leading-none text-primary text-3d" data-testid="text-game-title">Qizl</h1>
+          <h2 className="mt-2 font-display text-[clamp(1.6rem,5vw,2.75rem)] font-extrabold leading-tight">
+            Quatre épreuves. <span className="text-primary">1 seul</span> vainqueur.
+          </h2>
           <p className="mt-5 max-w-lg text-lg text-muted-foreground">
             Tranchez des fruits, répondez au quiz, devinez l’origine des plats, puis reconstituez le puzzle. Seul ou jusqu'à 10, mêmes défis pour tous.
           </p>

@@ -1,6 +1,6 @@
 kind = "web"
 previewPath = "/"
-title = "Défi Quatre"
+title = "Qizl"
 description = "Un tournoi arcade en français, solo ou jusqu’à dix joueurs en ligne, avec fruits, quiz IA, plats du monde et puzzle photo."
 version = "1.0.0"
 id = "artifacts/defi-quatre"
