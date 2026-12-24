@@ -1,4 +1,4 @@
-import type { FruitKind } from "@workspace/game-rules";
+import type { TargetKind } from "@workspace/game-rules";
 
 type G = CanvasRenderingContext2D;
 const INK = "#1e1838";
@@ -136,9 +136,9 @@ function chili(g: G, r: number) {
   }
 }
 
-const DRAW: Record<FruitKind, (g: G, r: number) => void> = { banana, apple, grapes, watermelon, orange, strawberry, chili };
+const DRAW: Record<TargetKind, (g: G, r: number) => void> = { banana, apple, grapes, watermelon, orange, strawberry, chili, gold: apple, ice: orange };
 
-export function drawFruit(g: G, kind: FruitKind, radius: number): void {
+export function drawFruit(g: G, kind: TargetKind, radius: number): void {
   g.save();
   ink(g, radius);
   DRAW[kind](g, radius);

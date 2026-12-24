@@ -5,11 +5,12 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import type { Dish } from './dish';
 import type { GamePlayer } from './gamePlayer';
 import type { GameRoomPhase } from './gameRoomPhase';
+import type { GameRoomQuizSource } from './gameRoomQuizSource';
+import type { GameSettings } from './gameSettings';
 import type { Puzzle } from './puzzle';
-import type { QuizQuestion } from './quizQuestion';
+import type { Question } from './question';
 
 export interface GameRoom {
   code: string;
@@ -17,14 +18,17 @@ export interface GameRoom {
   hostId: string;
   phase: GameRoomPhase;
   stage: number;
+  settings: GameSettings;
   players: GamePlayer[];
   serverTime: number;
   startsAt: number;
   endsAt: number;
-  quiz: QuizQuestion[];
-  quizSource: string;
-  dishes: Dish[];
+  questions: Question[];
+  quizSource: GameRoomQuizSource;
   puzzle: Puzzle;
+  cards: string[];
+  preload: string[];
+  seen: string[];
   seed: number;
   questionIndex: number;
 }

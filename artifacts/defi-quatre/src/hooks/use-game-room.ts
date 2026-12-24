@@ -3,7 +3,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { getGetRoomQueryKey, getRoom, useGetRoom, useRoomAction } from "@workspace/api-client-react";
 import type { ActionInput, GameRoom } from "@workspace/api-client-react";
 import { ServerClock } from "@/lib/clock";
-import { errorMessage, loadSession } from "@/lib/game";
+import { isTimed, slotMs } from "@workspace/game-rules";
+import { errorMessage, gameOf, loadSession } from "@/lib/game";
+import { tr } from "@/lib/i18n";
 import { useToast } from "@/hooks/use-toast";
 
 export type Act = (data: Omit<ActionInput, "token">, options?: { silent?: boolean }) => Promise<GameRoom | null>;
@@ -11,9 +13,9 @@ export type Act = (data: Omit<ActionInput, "token">, options?: { silent?: boolea
 /** Next useful moment to ask the server: relaxed by default, exact at every deadline. */
 export function pollDelay(room: GameRoom | undefined, now: number) {
   if (!room) return 1000;
-  const { solo, phase, stage, startsAt, endsAt } = room;
+  const { solo, phase, startsAt, endsAt } = room, game = gameOf(room);
   const regular = phase === "playing" || phase === "countdown" ? (solo ? 2500 : 700) : solo ? 4000 : 1000;
-  const slot = stage === 1 ? 10000 : stage === 2 ? 5000 : 0;
+  const slot = isTimed(game) ? slotMs(game, room.settings) : 0;
   const deadlines = phase === "countdown" ? [startsAt] : phase === "playing" ? [endsAt] : [];
   // The previous answer is revealed as soon as the next question starts.
   if (phase === "playing" && slot) deadlines.push(startsAt + (Math.floor((now - startsAt) / slot) + 1) * slot);
@@ -60,7 +62,7 @@ export function useGameRoom(code: string) {
           previous && previous.serverTime > room.serverTime ? previous : room);
         return room;
       } catch (err) {
-        if (!options?.silent) toast({ title: "Action refusée", description: errorMessage(err), variant: "destructive" });
+        if (!options?.silent) toast({ title: tr("Action refusée", "Action refused"), description: errorMessage(err), variant: "destructive" });
         return null;
       }
     },

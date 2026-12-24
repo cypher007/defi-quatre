@@ -11,12 +11,32 @@ import * as zod from 'zod';
 export const createRoomBodyNicknameMin = 2;
 export const createRoomBodyNicknameMax = 20;
 
+export const createRoomBodySettingsGamesMin = 4;
+export const createRoomBodySettingsGamesMax = 4;
+
+export const createRoomBodyRecentItemMax = 24;
+
+export const createRoomBodyRecentMax = 150;
+
 
 
 export const CreateRoomBody = zod.object({
   "nickname": zod.string().min(createRoomBodyNicknameMin).max(createRoomBodyNicknameMax),
-  "solo": zod.boolean()
+  "solo": zod.boolean(),
+  "settings": zod.object({
+  "games": zod.array(zod.enum(['fruits', 'quiz', 'dishes', 'puzzle', 'flags', 'citizen', 'math', 'memory', 'words'])).min(createRoomBodySettingsGamesMin).max(createRoomBodySettingsGamesMax),
+  "difficulty": zod.enum(['easy', 'normal', 'hard']),
+  "relaxed": zod.boolean(),
+  "edition": zod.enum(['world', 'africa']),
+  "lang": zod.enum(['fr', 'en'])
+}).optional(),
+  "recent": zod.array(zod.string().max(createRoomBodyRecentItemMax)).max(createRoomBodyRecentMax).optional()
 })
+
+export const createRoomResponseRoomSettingsGamesMin = 4;
+export const createRoomResponseRoomSettingsGamesMax = 4;
+
+
 
 export const CreateRoomResponse = zod.object({
   "token": zod.string(),
@@ -27,6 +47,13 @@ export const CreateRoomResponse = zod.object({
   "hostId": zod.string(),
   "phase": zod.enum(['lobby', 'countdown', 'playing', 'results', 'finished']),
   "stage": zod.number().int(),
+  "settings": zod.object({
+  "games": zod.array(zod.enum(['fruits', 'quiz', 'dishes', 'puzzle', 'flags', 'citizen', 'math', 'memory', 'words'])).min(createRoomResponseRoomSettingsGamesMin).max(createRoomResponseRoomSettingsGamesMax),
+  "difficulty": zod.enum(['easy', 'normal', 'hard']),
+  "relaxed": zod.boolean(),
+  "edition": zod.enum(['world', 'africa']),
+  "lang": zod.enum(['fr', 'en'])
+}),
   "players": zod.array(zod.object({
   "id": zod.string(),
   "nickname": zod.string(),
@@ -34,33 +61,36 @@ export const CreateRoomResponse = zod.object({
   "connected": zod.boolean(),
   "scores": zod.array(zod.number().int()),
   "total": zod.number().int(),
-  "guesses": zod.array(zod.number().int()),
-  "answers": zod.array(zod.number().int()),
+  "picks": zod.array(zod.number().int()),
   "tiles": zod.array(zod.number().int()),
+  "found": zod.array(zod.number().int()),
+  "slices": zod.array(zod.number().int()),
+  "frozen": zod.array(zod.number()),
+  "misses": zod.number().int(),
   "solved": zod.boolean()
 })),
   "serverTime": zod.number(),
   "startsAt": zod.number(),
   "endsAt": zod.number(),
-  "quiz": zod.array(zod.object({
-  "text": zod.string(),
+  "questions": zod.array(zod.object({
+  "text": zod.string().optional(),
+  "image": zod.string().optional(),
+  "letters": zod.string().optional(),
   "options": zod.array(zod.string()),
-  "category": zod.string(),
+  "category": zod.string().optional(),
   "correct": zod.number().int().optional(),
+  "name": zod.string().optional(),
   "explanation": zod.string().optional()
 })),
-  "quizSource": zod.string(),
-  "dishes": zod.array(zod.object({
-  "image": zod.string(),
-  "options": zod.array(zod.string()),
-  "name": zod.string().optional(),
-  "correct": zod.number().int().optional()
-})),
+  "quizSource": zod.enum(['ai', 'bank']),
   "puzzle": zod.object({
   "image": zod.string(),
   "name": zod.string(),
   "category": zod.string()
 }),
+  "cards": zod.array(zod.string()),
+  "preload": zod.array(zod.string()),
+  "seen": zod.array(zod.string()),
   "seed": zod.number().int(),
   "questionIndex": zod.number().int()
 })
@@ -80,6 +110,11 @@ export const JoinRoomBody = zod.object({
   "code": zod.string().min(joinRoomBodyCodeMin).max(joinRoomBodyCodeMax)
 })
 
+export const joinRoomResponseRoomSettingsGamesMin = 4;
+export const joinRoomResponseRoomSettingsGamesMax = 4;
+
+
+
 export const JoinRoomResponse = zod.object({
   "token": zod.string(),
   "playerId": zod.string(),
@@ -89,6 +124,13 @@ export const JoinRoomResponse = zod.object({
   "hostId": zod.string(),
   "phase": zod.enum(['lobby', 'countdown', 'playing', 'results', 'finished']),
   "stage": zod.number().int(),
+  "settings": zod.object({
+  "games": zod.array(zod.enum(['fruits', 'quiz', 'dishes', 'puzzle', 'flags', 'citizen', 'math', 'memory', 'words'])).min(joinRoomResponseRoomSettingsGamesMin).max(joinRoomResponseRoomSettingsGamesMax),
+  "difficulty": zod.enum(['easy', 'normal', 'hard']),
+  "relaxed": zod.boolean(),
+  "edition": zod.enum(['world', 'africa']),
+  "lang": zod.enum(['fr', 'en'])
+}),
   "players": zod.array(zod.object({
   "id": zod.string(),
   "nickname": zod.string(),
@@ -96,33 +138,36 @@ export const JoinRoomResponse = zod.object({
   "connected": zod.boolean(),
   "scores": zod.array(zod.number().int()),
   "total": zod.number().int(),
-  "guesses": zod.array(zod.number().int()),
-  "answers": zod.array(zod.number().int()),
+  "picks": zod.array(zod.number().int()),
   "tiles": zod.array(zod.number().int()),
+  "found": zod.array(zod.number().int()),
+  "slices": zod.array(zod.number().int()),
+  "frozen": zod.array(zod.number()),
+  "misses": zod.number().int(),
   "solved": zod.boolean()
 })),
   "serverTime": zod.number(),
   "startsAt": zod.number(),
   "endsAt": zod.number(),
-  "quiz": zod.array(zod.object({
-  "text": zod.string(),
+  "questions": zod.array(zod.object({
+  "text": zod.string().optional(),
+  "image": zod.string().optional(),
+  "letters": zod.string().optional(),
   "options": zod.array(zod.string()),
-  "category": zod.string(),
+  "category": zod.string().optional(),
   "correct": zod.number().int().optional(),
+  "name": zod.string().optional(),
   "explanation": zod.string().optional()
 })),
-  "quizSource": zod.string(),
-  "dishes": zod.array(zod.object({
-  "image": zod.string(),
-  "options": zod.array(zod.string()),
-  "name": zod.string().optional(),
-  "correct": zod.number().int().optional()
-})),
+  "quizSource": zod.enum(['ai', 'bank']),
   "puzzle": zod.object({
   "image": zod.string(),
   "name": zod.string(),
   "category": zod.string()
 }),
+  "cards": zod.array(zod.string()),
+  "preload": zod.array(zod.string()),
+  "seen": zod.array(zod.string()),
   "seed": zod.number().int(),
   "questionIndex": zod.number().int()
 })
@@ -134,12 +179,24 @@ export const GetRoomParams = zod.object({
   "token": zod.coerce.string()
 })
 
+export const getRoomResponseSettingsGamesMin = 4;
+export const getRoomResponseSettingsGamesMax = 4;
+
+
+
 export const GetRoomResponse = zod.object({
   "code": zod.string(),
   "solo": zod.boolean(),
   "hostId": zod.string(),
   "phase": zod.enum(['lobby', 'countdown', 'playing', 'results', 'finished']),
   "stage": zod.number().int(),
+  "settings": zod.object({
+  "games": zod.array(zod.enum(['fruits', 'quiz', 'dishes', 'puzzle', 'flags', 'citizen', 'math', 'memory', 'words'])).min(getRoomResponseSettingsGamesMin).max(getRoomResponseSettingsGamesMax),
+  "difficulty": zod.enum(['easy', 'normal', 'hard']),
+  "relaxed": zod.boolean(),
+  "edition": zod.enum(['world', 'africa']),
+  "lang": zod.enum(['fr', 'en'])
+}),
   "players": zod.array(zod.object({
   "id": zod.string(),
   "nickname": zod.string(),
@@ -147,33 +204,36 @@ export const GetRoomResponse = zod.object({
   "connected": zod.boolean(),
   "scores": zod.array(zod.number().int()),
   "total": zod.number().int(),
-  "guesses": zod.array(zod.number().int()),
-  "answers": zod.array(zod.number().int()),
+  "picks": zod.array(zod.number().int()),
   "tiles": zod.array(zod.number().int()),
+  "found": zod.array(zod.number().int()),
+  "slices": zod.array(zod.number().int()),
+  "frozen": zod.array(zod.number()),
+  "misses": zod.number().int(),
   "solved": zod.boolean()
 })),
   "serverTime": zod.number(),
   "startsAt": zod.number(),
   "endsAt": zod.number(),
-  "quiz": zod.array(zod.object({
-  "text": zod.string(),
+  "questions": zod.array(zod.object({
+  "text": zod.string().optional(),
+  "image": zod.string().optional(),
+  "letters": zod.string().optional(),
   "options": zod.array(zod.string()),
-  "category": zod.string(),
+  "category": zod.string().optional(),
   "correct": zod.number().int().optional(),
+  "name": zod.string().optional(),
   "explanation": zod.string().optional()
 })),
-  "quizSource": zod.string(),
-  "dishes": zod.array(zod.object({
-  "image": zod.string(),
-  "options": zod.array(zod.string()),
-  "name": zod.string().optional(),
-  "correct": zod.number().int().optional()
-})),
+  "quizSource": zod.enum(['ai', 'bank']),
   "puzzle": zod.object({
   "image": zod.string(),
   "name": zod.string(),
   "category": zod.string()
 }),
+  "cards": zod.array(zod.string()),
+  "preload": zod.array(zod.string()),
+  "seen": zod.array(zod.string()),
   "seed": zod.number().int(),
   "questionIndex": zod.number().int()
 })
@@ -183,30 +243,48 @@ export const RoomActionParams = zod.object({
   "code": zod.coerce.string()
 })
 
+export const roomActionBodySettingsGamesMin = 4;
+export const roomActionBodySettingsGamesMax = 4;
+
 export const roomActionBodyAnswerMin = 0;
 export const roomActionBodyAnswerMax = 3;
 
 export const roomActionBodyQuestionMin = 0;
 export const roomActionBodyQuestionMax = 9;
 
+export const roomActionBodyTextMax = 12;
+
 export const roomActionBodyFromMin = 0;
-export const roomActionBodyFromMax = 8;
+export const roomActionBodyFromMax = 19;
 
 export const roomActionBodyToMin = 0;
-export const roomActionBodyToMax = 8;
+export const roomActionBodyToMax = 19;
 
 
 
 export const RoomActionBody = zod.object({
   "token": zod.string(),
-  "action": zod.enum(['ready', 'start', 'next', 'replay', 'leave', 'slice', 'answer', 'guess', 'swap']),
+  "action": zod.enum(['ready', 'configure', 'start', 'next', 'replay', 'leave', 'slice', 'pick', 'spell', 'swap', 'pair']),
   "ready": zod.boolean().optional(),
+  "settings": zod.object({
+  "games": zod.array(zod.enum(['fruits', 'quiz', 'dishes', 'puzzle', 'flags', 'citizen', 'math', 'memory', 'words'])).min(roomActionBodySettingsGamesMin).max(roomActionBodySettingsGamesMax),
+  "difficulty": zod.enum(['easy', 'normal', 'hard']),
+  "relaxed": zod.boolean(),
+  "edition": zod.enum(['world', 'africa']),
+  "lang": zod.enum(['fr', 'en'])
+}).optional(),
   "target": zod.number().int().optional(),
   "answer": zod.number().int().min(roomActionBodyAnswerMin).max(roomActionBodyAnswerMax).optional(),
   "question": zod.number().int().min(roomActionBodyQuestionMin).max(roomActionBodyQuestionMax).optional(),
+  "text": zod.string().max(roomActionBodyTextMax).optional(),
   "from": zod.number().int().min(roomActionBodyFromMin).max(roomActionBodyFromMax).optional(),
   "to": zod.number().int().min(roomActionBodyToMin).max(roomActionBodyToMax).optional()
 })
+
+export const roomActionResponseSettingsGamesMin = 4;
+export const roomActionResponseSettingsGamesMax = 4;
+
+
 
 export const RoomActionResponse = zod.object({
   "code": zod.string(),
@@ -214,6 +292,13 @@ export const RoomActionResponse = zod.object({
   "hostId": zod.string(),
   "phase": zod.enum(['lobby', 'countdown', 'playing', 'results', 'finished']),
   "stage": zod.number().int(),
+  "settings": zod.object({
+  "games": zod.array(zod.enum(['fruits', 'quiz', 'dishes', 'puzzle', 'flags', 'citizen', 'math', 'memory', 'words'])).min(roomActionResponseSettingsGamesMin).max(roomActionResponseSettingsGamesMax),
+  "difficulty": zod.enum(['easy', 'normal', 'hard']),
+  "relaxed": zod.boolean(),
+  "edition": zod.enum(['world', 'africa']),
+  "lang": zod.enum(['fr', 'en'])
+}),
   "players": zod.array(zod.object({
   "id": zod.string(),
   "nickname": zod.string(),
@@ -221,35 +306,229 @@ export const RoomActionResponse = zod.object({
   "connected": zod.boolean(),
   "scores": zod.array(zod.number().int()),
   "total": zod.number().int(),
-  "guesses": zod.array(zod.number().int()),
-  "answers": zod.array(zod.number().int()),
+  "picks": zod.array(zod.number().int()),
   "tiles": zod.array(zod.number().int()),
+  "found": zod.array(zod.number().int()),
+  "slices": zod.array(zod.number().int()),
+  "frozen": zod.array(zod.number()),
+  "misses": zod.number().int(),
   "solved": zod.boolean()
 })),
   "serverTime": zod.number(),
   "startsAt": zod.number(),
   "endsAt": zod.number(),
-  "quiz": zod.array(zod.object({
-  "text": zod.string(),
+  "questions": zod.array(zod.object({
+  "text": zod.string().optional(),
+  "image": zod.string().optional(),
+  "letters": zod.string().optional(),
   "options": zod.array(zod.string()),
-  "category": zod.string(),
+  "category": zod.string().optional(),
   "correct": zod.number().int().optional(),
+  "name": zod.string().optional(),
   "explanation": zod.string().optional()
 })),
-  "quizSource": zod.string(),
-  "dishes": zod.array(zod.object({
-  "image": zod.string(),
-  "options": zod.array(zod.string()),
-  "name": zod.string().optional(),
-  "correct": zod.number().int().optional()
-})),
+  "quizSource": zod.enum(['ai', 'bank']),
   "puzzle": zod.object({
   "image": zod.string(),
   "name": zod.string(),
   "category": zod.string()
 }),
+  "cards": zod.array(zod.string()),
+  "preload": zod.array(zod.string()),
+  "seen": zod.array(zod.string()),
   "seed": zod.number().int(),
   "questionIndex": zod.number().int()
+})
+
+
+export const signUpBodyUsernameMin = 3;
+export const signUpBodyUsernameMax = 20;
+
+export const signUpBodyPasswordMin = 8;
+export const signUpBodyPasswordMax = 128;
+
+
+
+export const SignUpBody = zod.object({
+  "username": zod.string().min(signUpBodyUsernameMin).max(signUpBodyUsernameMax),
+  "password": zod.string().min(signUpBodyPasswordMin).max(signUpBodyPasswordMax)
+})
+
+export const SignUpResponse = zod.object({
+  "account": zod.object({
+  "username": zod.string(),
+  "played": zod.number().int(),
+  "wins": zod.number().int(),
+  "bestTotal": zod.number().int(),
+  "bestRun": zod.number().int(),
+  "fastestPuzzleMs": zod.number().int().optional(),
+  "bestByGame": zod.array(zod.object({
+  "game": zod.string(),
+  "score": zod.number().int()
+})),
+  "badges": zod.array(zod.string()),
+  "history": zod.array(zod.object({
+  "total": zod.number().int(),
+  "rank": zod.number().int(),
+  "players": zod.number().int(),
+  "date": zod.string()
+}))
+}),
+  "recoveryCode": zod.string()
+})
+
+
+export const logInBodyUsernameMin = 3;
+export const logInBodyUsernameMax = 20;
+
+export const logInBodyPasswordMin = 8;
+export const logInBodyPasswordMax = 128;
+
+
+
+export const LogInBody = zod.object({
+  "username": zod.string().min(logInBodyUsernameMin).max(logInBodyUsernameMax),
+  "password": zod.string().min(logInBodyPasswordMin).max(logInBodyPasswordMax)
+})
+
+export const LogInResponse = zod.object({
+  "account": zod.object({
+  "username": zod.string(),
+  "played": zod.number().int(),
+  "wins": zod.number().int(),
+  "bestTotal": zod.number().int(),
+  "bestRun": zod.number().int(),
+  "fastestPuzzleMs": zod.number().int().optional(),
+  "bestByGame": zod.array(zod.object({
+  "game": zod.string(),
+  "score": zod.number().int()
+})),
+  "badges": zod.array(zod.string()),
+  "history": zod.array(zod.object({
+  "total": zod.number().int(),
+  "rank": zod.number().int(),
+  "players": zod.number().int(),
+  "date": zod.string()
+}))
+}).optional()
+})
+
+
+export const LogOutResponse = zod.object({
+  "account": zod.object({
+  "username": zod.string(),
+  "played": zod.number().int(),
+  "wins": zod.number().int(),
+  "bestTotal": zod.number().int(),
+  "bestRun": zod.number().int(),
+  "fastestPuzzleMs": zod.number().int().optional(),
+  "bestByGame": zod.array(zod.object({
+  "game": zod.string(),
+  "score": zod.number().int()
+})),
+  "badges": zod.array(zod.string()),
+  "history": zod.array(zod.object({
+  "total": zod.number().int(),
+  "rank": zod.number().int(),
+  "players": zod.number().int(),
+  "date": zod.string()
+}))
+}).optional()
+})
+
+
+export const resetPasswordBodyUsernameMin = 3;
+export const resetPasswordBodyUsernameMax = 20;
+
+export const resetPasswordBodyRecoveryCodeMin = 16;
+export const resetPasswordBodyRecoveryCodeMax = 32;
+
+export const resetPasswordBodyPasswordMin = 8;
+export const resetPasswordBodyPasswordMax = 128;
+
+
+
+export const ResetPasswordBody = zod.object({
+  "username": zod.string().min(resetPasswordBodyUsernameMin).max(resetPasswordBodyUsernameMax),
+  "recoveryCode": zod.string().min(resetPasswordBodyRecoveryCodeMin).max(resetPasswordBodyRecoveryCodeMax),
+  "password": zod.string().min(resetPasswordBodyPasswordMin).max(resetPasswordBodyPasswordMax)
+})
+
+export const ResetPasswordResponse = zod.object({
+  "account": zod.object({
+  "username": zod.string(),
+  "played": zod.number().int(),
+  "wins": zod.number().int(),
+  "bestTotal": zod.number().int(),
+  "bestRun": zod.number().int(),
+  "fastestPuzzleMs": zod.number().int().optional(),
+  "bestByGame": zod.array(zod.object({
+  "game": zod.string(),
+  "score": zod.number().int()
+})),
+  "badges": zod.array(zod.string()),
+  "history": zod.array(zod.object({
+  "total": zod.number().int(),
+  "rank": zod.number().int(),
+  "players": zod.number().int(),
+  "date": zod.string()
+}))
+}),
+  "recoveryCode": zod.string()
+})
+
+
+export const deleteAccountBodyPasswordMax = 128;
+
+
+
+export const DeleteAccountBody = zod.object({
+  "password": zod.string().min(1).max(deleteAccountBodyPasswordMax)
+})
+
+export const DeleteAccountResponse = zod.object({
+  "account": zod.object({
+  "username": zod.string(),
+  "played": zod.number().int(),
+  "wins": zod.number().int(),
+  "bestTotal": zod.number().int(),
+  "bestRun": zod.number().int(),
+  "fastestPuzzleMs": zod.number().int().optional(),
+  "bestByGame": zod.array(zod.object({
+  "game": zod.string(),
+  "score": zod.number().int()
+})),
+  "badges": zod.array(zod.string()),
+  "history": zod.array(zod.object({
+  "total": zod.number().int(),
+  "rank": zod.number().int(),
+  "players": zod.number().int(),
+  "date": zod.string()
+}))
+}).optional()
+})
+
+
+export const GetAccountResponse = zod.object({
+  "account": zod.object({
+  "username": zod.string(),
+  "played": zod.number().int(),
+  "wins": zod.number().int(),
+  "bestTotal": zod.number().int(),
+  "bestRun": zod.number().int(),
+  "fastestPuzzleMs": zod.number().int().optional(),
+  "bestByGame": zod.array(zod.object({
+  "game": zod.string(),
+  "score": zod.number().int()
+})),
+  "badges": zod.array(zod.string()),
+  "history": zod.array(zod.object({
+  "total": zod.number().int(),
+  "rank": zod.number().int(),
+  "players": zod.number().int(),
+  "date": zod.string()
+}))
+}).optional()
 })
 
 

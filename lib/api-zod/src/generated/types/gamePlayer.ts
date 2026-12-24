@@ -13,8 +13,11 @@ export interface GamePlayer {
   connected: boolean;
   scores: number[];
   total: number;
-  guesses: number[];
-  answers: number[];
+  picks: number[];
   tiles: number[];
+  found: number[];
+  slices: number[];
+  frozen: number[];
+  misses: number;
   solved: boolean;
 }

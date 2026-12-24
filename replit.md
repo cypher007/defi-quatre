@@ -1,6 +1,6 @@
 # Qizl
 
-Tournoi arcade en français, solo ou jusqu’à dix joueurs en ligne : fruits à trancher, dix questions IA de culture générale, dix plats du monde à situer, puis un puzzle photo à reconstituer.
+Tournoi arcade en français ou en anglais, solo ou jusqu’à dix joueurs en ligne. L’hôte choisit quatre jeux parmi neuf : fruits, quiz, plats, puzzle, drapeaux, Citoyens d’Afrique, calcul, mémoire, lettres.
 
 ## Run & Operate
 
@@ -23,40 +23,45 @@ Tournoi arcade en français, solo ou jusqu’à dix joueurs en ligne : fruits à
 
 ## Where things live
 
-- `artifacts/defi-quatre` — French UI, interactive canvas/SVG mini-games and sound effects.
-- `artifacts/api-server/src/lib/game-*` — authoritative rules, quiz generation and private state types.
-- `artifacts/api-server/src/routes/game.ts` — room creation, joining, polling and actions.
+- `lib/game-rules` — rules shared by the server and the browser: game list, durations, levels, fruit, scores, badges.
+- `artifacts/defi-quatre` — bilingual UI. Every text is written `tr("français", "English")` (`src/lib/i18n.ts`). One component per kind of game in `src/components/stages`.
+- `artifacts/api-server/src/lib/game-*` — authoritative rules, content banks, quiz generation and private state types. `bank-general.ts` and `bank-citizen.ts` hold the reserve questions in both languages.
+- `artifacts/api-server/src/lib/accounts.ts`, `badges.ts`, `src/routes/account.ts` — optional accounts, records and badges.
+- `artifacts/api-server/src/routes/game.ts` — room creation, joining, settings, polling and actions.
 - `lib/api-spec/openapi.yaml` — API source of truth.
-- `lib/db/src/schema/game-rooms.ts` — durable room state.
+- `lib/db/src/schema/game-rooms.ts` — durable room state. `accounts.ts` — users, sessions and results.
 
 ## Architecture decisions
 
 - Polling only writes when the phase, the host or a 4 s presence heartbeat changes; plain reads take no row lock. The client asks again exactly at each deadline (`pollDelay`) and estimates the server clock from the fastest replies (`src/lib/clock.ts`).
-- Rooms open at once: the quiz is written in the background (`quizPendingSince` in the room state) while players are in the lobby or slicing fruit. "Next" after the fruit waits for it, and shows the error if generation failed. A quiz being played is never replaced.
+- Rooms open at once with reserve questions, then the AI quiz replaces them in the background if it is ready before the quiz round. AI failure or delay never blocks a game; the screen names the source (`quizSource`). A quiz being played is never replaced. The Africa edition uses the reserve only.
+- Room settings (`games`, `difficulty`, `relaxed`, `edition`, `lang`) can only be changed by the host, in the lobby.
 - Other players' picks are masked in API responses until the answer is revealed.
 - Polling with server timestamps rather than process-local WebSockets keeps rooms compatible with scaled instances and lets reloads recover state. PostgreSQL row locks serialize simultaneous actions.
-- Nicknames and unguessable per-player session capabilities are guest game identities, not user accounts. Never expose stored token hashes or quiz solutions prematurely.
-- Quiz questions are generated using Replit AI Integrations for OpenAI, schema-validated, and cached briefly to reduce startup latency and credit use. Generation failures are visible, never disguised with a static quiz.
+- Accounts are optional: a guest can play everything. A room token identifies a player in a room; an account session is a separate httpOnly cookie (`defi_session`). Passwords and recovery codes are stored as scrypt hashes, session tokens as SHA-256. No email or phone is collected. Never expose hashes, user ids or unrevealed solutions.
+- Quiz questions are generated using Replit AI Integrations for OpenAI, schema-validated, and cached briefly per language and level to reduce latency and credit use.
 - Scores are calculated by the server; clients submit a choice, never a point value.
 
 ## Product
 
 - Home, invitation links/codes, readiness lobby, shared countdown, live scores, stage rankings, final scores, replay/rematch and rules.
 - All players receive the same quiz, fruit sequence and puzzle within a room. A rematch prepares a fresh quiz and puzzle.
-- Four stages: 35s fruit; ten 10s quiz questions; 50s for ten dish photos (5s each); 45s photo puzzle.
-- Fruits: banana 100, apple 50, grapes 150, watermelon 20, orange 80, strawberry 120; chili subtracts 100 and can make scores negative. Different fruit sizes affect hit areas. 64 fruits come in waves that tighten (`FRUIT_LAUNCHES`), each type once per run of seven; the server accepts a cut up to 400 ms late for slow networks. `fruit-engine.ts` draws pre-rendered 3D atlases (`public/fruits`, 8 columns: 24 turning frames, then 8 frames of a half) with gravity, juice and stains; `fruit-art.ts` is the fallback while they load. The server and browser share deterministic types, sizes and points.
-- Puzzle: 3x3 photo (animals, statues, monuments, cars), players swap two pieces; faster completion earns more, up to 2000 minus 40 per elapsed second (rounded), minimum 200; unfinished earns zero. The server holds each player's arrangement; the client queues swaps in order. Photos in `public/puzzle`, credits in `puzzle-credits.json`.
+- Nine games, four per room, in the order chosen by the host. Normal level: fruit 35 s; quiz and Citoyens d’Afrique 10×10 s; dishes and flags 10×5 s; sums 10×7 s; words 8×12 s; puzzle 45 s; memory 60 s. Relaxed mode adds 50%.
+- Sharing: the score picture is drawn in the browser (`src/lib/share.ts`); a challenge link carries games, level, score and nickname, all validated on reading.
+- Fruits: banana 100, apple 50, grapes 150, watermelon 20, orange 80, strawberry 120; chili subtracts 100 and can make scores negative. Different fruit sizes affect hit areas. 64 fruits come in waves that tighten (`FRUIT_LAUNCHES`), each type once per run of seven; the server accepts a cut up to 400 ms late for slow networks. `fruit-engine.ts` draws pre-rendered 3D atlases (`public/fruits`, 8 columns: 24 turning frames, then 8 frames of a half) with gravity, juice and stains; `fruit-art.ts` is the fallback while they load. The server and browser share deterministic types, sizes and points. Gold fruit +300; frozen fruit +50 and slows the player's own fruit for 4 s. The chili carries a white cross so it does not rely on colour.
+- Puzzle: 3x3 photo, 4x4 on hard (animals, statues, monuments, landscapes, cars), players swap two pieces; faster completion earns more, from 2000 down to 200; unfinished earns zero. The server holds each player's arrangement; the client queues swaps in order. Photos in `public/puzzle`, credits in `puzzle-credits.json`.
 - Quiz: 100 points for a correct answer plus a time-based bonus up to 900 points; incorrect and missing answers get zero.
 - Dishes: photo plus three countries; 100 points plus up to 900 for speed. The bank in `game-dishes.ts` spans five continents; photos (neutral filenames) live in `public/plats` with required Wikimedia credits in `photo-credits.json`.
-- Stage four is this image puzzle (replaces the pigeon maze).
+- Flags live in `public/flags` (flag-icons, MIT). File names come from `flagImage(code)` so they do not reveal the country. A new country needs its picture under that name; `game-bank.test.ts` checks that every picture exists.
 
 ## User preferences
 
 - The game must be interactive and online multiplayer, accept up to ten players (raised from four at the user's request), and show a ranking after every stage.
-- Keep the entire experience in French, including commands and scoring help.
+- French is the main language, with English at the user's request. No other language.
+- The user asked for accounts, nine games with four chosen by the host, a reserve quiz, three levels, special fruits, an AfricTivistes edition, badges, score sharing and accessibility aids. No daily challenge.
 - The AI quiz is general culture for all levels, balanced across continents and peoples (replaces the earlier sports-only quiz). Ten questions, ten seconds each, speed-based scoring. Never replace questions during an ongoing quiz.
 - Quiz questions must not reveal their correct answer in the wording.
-- Stage three is guessing the country of origin of a dish from a photo (replaces darts): three choices, five seconds, faster is better.
+- The dish game is guessing the country of origin of a dish from a photo (replaces darts): three choices, five seconds, faster is better.
 - Gifts are virtual, as the user confirmed: reward the first two in rankings of four or more players and only the winner in two-player rankings, at each stage and at the final podium. No monetary value or score bonuses.
 - Enable sound effects, background music, transition jingles and applause after every stage. Respect browser autoplay rules and the player's saved mute choice.
 
@@ -67,7 +72,7 @@ Tournoi arcade en français, solo ou jusqu’à dix joueurs en ligne : fruits à
 - Fonts are self-hosted in `public/fonts` (SIL OFL). Do not add Google Fonts links back.
 - AI generation uses billable Replit credits and can take longer on the first room.
 - Each AI question is validated and independently audited; approved ones accumulate across up to three attempts, then ten are chosen with at most three per continent. AI review is not external source verification.
-- Bound generation/audit to 105 seconds so a failure returns JSON before the observed 120-second preview request timeout.
+- Generation runs outside the request and is bounded to 105 seconds.
 - API responses must omit session hashes and unrevealed quiz answers.
 - Publish the frontend and API together; a static-only frontend cannot provide online rooms.
 - Development schema changes are applied to managed production through Replit publishing, not startup DDL.

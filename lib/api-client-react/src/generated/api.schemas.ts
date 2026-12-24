@@ -5,6 +5,58 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+export type GameSettingsGamesItem = typeof GameSettingsGamesItem[keyof typeof GameSettingsGamesItem];
+
+
+export const GameSettingsGamesItem = {
+  fruits: 'fruits',
+  quiz: 'quiz',
+  dishes: 'dishes',
+  puzzle: 'puzzle',
+  flags: 'flags',
+  citizen: 'citizen',
+  math: 'math',
+  memory: 'memory',
+  words: 'words',
+} as const;
+
+export type GameSettingsDifficulty = typeof GameSettingsDifficulty[keyof typeof GameSettingsDifficulty];
+
+
+export const GameSettingsDifficulty = {
+  easy: 'easy',
+  normal: 'normal',
+  hard: 'hard',
+} as const;
+
+export type GameSettingsEdition = typeof GameSettingsEdition[keyof typeof GameSettingsEdition];
+
+
+export const GameSettingsEdition = {
+  world: 'world',
+  africa: 'africa',
+} as const;
+
+export type GameSettingsLang = typeof GameSettingsLang[keyof typeof GameSettingsLang];
+
+
+export const GameSettingsLang = {
+  fr: 'fr',
+  en: 'en',
+} as const;
+
+export interface GameSettings {
+  /**
+     * @minItems 4
+     * @maxItems 4
+     */
+  games: GameSettingsGamesItem[];
+  difficulty: GameSettingsDifficulty;
+  relaxed: boolean;
+  edition: GameSettingsEdition;
+  lang: GameSettingsLang;
+}
+
 export interface RoomInput {
   /**
      * @minLength 2
@@ -12,6 +64,12 @@ export interface RoomInput {
      */
   nickname: string;
   solo: boolean;
+  settings?: GameSettings;
+  /**
+     * @maxItems 150
+     * @items.maxLength 24
+     */
+  recent?: string[];
 }
 
 export interface JoinInput {
@@ -32,20 +90,23 @@ export type ActionInputAction = typeof ActionInputAction[keyof typeof ActionInpu
 
 export const ActionInputAction = {
   ready: 'ready',
+  configure: 'configure',
   start: 'start',
   next: 'next',
   replay: 'replay',
   leave: 'leave',
   slice: 'slice',
-  answer: 'answer',
-  guess: 'guess',
+  pick: 'pick',
+  spell: 'spell',
   swap: 'swap',
+  pair: 'pair',
 } as const;
 
 export interface ActionInput {
   token: string;
   action: ActionInputAction;
   ready?: boolean;
+  settings?: GameSettings;
   target?: number;
   /**
      * @minimum 0
@@ -57,14 +118,16 @@ export interface ActionInput {
      * @maximum 9
      */
   question?: number;
+  /** @maxLength 12 */
+  text?: string;
   /**
      * @minimum 0
-     * @maximum 8
+     * @maximum 19
      */
   from?: number;
   /**
      * @minimum 0
-     * @maximum 8
+     * @maximum 19
      */
   to?: number;
 }
@@ -87,26 +150,33 @@ export interface GamePlayer {
   connected: boolean;
   scores: number[];
   total: number;
-  guesses: number[];
-  answers: number[];
+  picks: number[];
   tiles: number[];
+  found: number[];
+  slices: number[];
+  frozen: number[];
+  misses: number;
   solved: boolean;
 }
 
-export interface QuizQuestion {
-  text: string;
+export interface Question {
+  text?: string;
+  image?: string;
+  letters?: string;
   options: string[];
-  category: string;
+  category?: string;
   correct?: number;
+  name?: string;
   explanation?: string;
 }
 
-export interface Dish {
-  image: string;
-  options: string[];
-  name?: string;
-  correct?: number;
-}
+export type GameRoomQuizSource = typeof GameRoomQuizSource[keyof typeof GameRoomQuizSource];
+
+
+export const GameRoomQuizSource = {
+  ai: 'ai',
+  bank: 'bank',
+} as const;
 
 export interface Puzzle {
   image: string;
@@ -120,14 +190,17 @@ export interface GameRoom {
   hostId: string;
   phase: GameRoomPhase;
   stage: number;
+  settings: GameSettings;
   players: GamePlayer[];
   serverTime: number;
   startsAt: number;
   endsAt: number;
-  quiz: QuizQuestion[];
-  quizSource: string;
-  dishes: Dish[];
+  questions: Question[];
+  quizSource: GameRoomQuizSource;
   puzzle: Puzzle;
+  cards: string[];
+  preload: string[];
+  seen: string[];
   seed: number;
   questionIndex: number;
 }
@@ -136,6 +209,78 @@ export interface GameSession {
   token: string;
   playerId: string;
   room: GameRoom;
+}
+
+export interface Credentials {
+  /**
+     * @minLength 3
+     * @maxLength 20
+     */
+  username: string;
+  /**
+     * @minLength 8
+     * @maxLength 128
+     */
+  password: string;
+}
+
+export interface ResetInput {
+  /**
+     * @minLength 3
+     * @maxLength 20
+     */
+  username: string;
+  /**
+     * @minLength 16
+     * @maxLength 32
+     */
+  recoveryCode: string;
+  /**
+     * @minLength 8
+     * @maxLength 128
+     */
+  password: string;
+}
+
+export interface DeleteInput {
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  password: string;
+}
+
+export interface GameScore {
+  game: string;
+  score: number;
+}
+
+export interface PastResult {
+  total: number;
+  rank: number;
+  players: number;
+  date: string;
+}
+
+export interface Account {
+  username: string;
+  played: number;
+  wins: number;
+  bestTotal: number;
+  bestRun: number;
+  fastestPuzzleMs?: number;
+  bestByGame: GameScore[];
+  badges: string[];
+  history: PastResult[];
+}
+
+export interface AccountState {
+  account?: Account;
+}
+
+export interface NewAccount {
+  account: Account;
+  recoveryCode: string;
 }
 
 export interface HealthStatus {

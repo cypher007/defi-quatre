@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Gift, Gem, Trophy, Lock, Sparkles } from "lucide-react";
 import { getVirtualGifts, type GiftEntry } from "@/lib/rewards";
 import { sfx } from "@/lib/sound";
+import { tr } from "@/lib/i18n";
 
 const keyFor = (celebrationId: string, playerId: string) => `defi-quatre:gift:${celebrationId}:${playerId}`;
 
@@ -20,8 +21,8 @@ const STYLES = `
 `;
 
 const LOOK = {
-  1: { bg: "linear-gradient(160deg,hsl(50 100% 78%),hsl(42 100% 55%) 55%,hsl(32 95% 42%))", Icon: Trophy, label: "Or" },
-  2: { bg: "linear-gradient(160deg,hsl(185 100% 88%),hsl(195 95% 62%) 50%,hsl(265 85% 66%))", Icon: Gem, label: "Cristal" },
+  1: { bg: "linear-gradient(160deg,hsl(50 100% 78%),hsl(42 100% 55%) 55%,hsl(32 95% 42%))", Icon: Trophy, label: ["Or", "Gold"] },
+  2: { bg: "linear-gradient(160deg,hsl(185 100% 88%),hsl(195 95% 62%) 50%,hsl(265 85% 66%))", Icon: Gem, label: ["Cristal", "Crystal"] },
 } as const;
 
 export function RewardGifts({ entries, viewerId, celebrationId }: { entries: GiftEntry[]; viewerId: string; celebrationId: string }) {
@@ -51,7 +52,7 @@ export function RewardGifts({ entries, viewerId, celebrationId }: { entries: Gif
     try { sessionStorage.setItem(keyFor(celebrationId, id), "1"); } catch { /* stockage indisponible */ }
     setOpened((o) => ({ ...o, [id]: true }));
     sfx.good();
-    setAnnounce(`Cadeau ouvert : ${title}.`);
+    setAnnounce(`${tr("Cadeau ouvert", "Gift opened")} : ${title}.`);
   };
 
   return (
@@ -59,7 +60,7 @@ export function RewardGifts({ entries, viewerId, celebrationId }: { entries: Gif
       <style>{STYLES}</style>
       <div className="mb-3 flex items-center gap-2">
         <Sparkles className="h-5 w-5 text-accent" aria-hidden />
-        <h3 id={`gifts-title-${celebrationId}`} className="font-display text-xl font-extrabold">Cadeaux virtuels</h3>
+        <h3 id={`gifts-title-${celebrationId}`} className="font-display text-xl font-extrabold">{tr("Cadeaux virtuels", "Virtual gifts")}</h3>
       </div>
       <ul data-testid="list-reward-gifts" className="grid gap-3" style={gifts.length > 1 ? { gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,300px),1fr))" } : undefined}>
         {gifts.map((g, idx) => {
@@ -83,10 +84,10 @@ export function RewardGifts({ entries, viewerId, celebrationId }: { entries: Gif
               </div>
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-bold uppercase tracking-wider opacity-70">
-                  {g.rank === 1 ? "1re place" : "2e place"} · {look.label}
+                  {g.rank === 1 ? tr("1re place", "1st place") : tr("2e place", "2nd place")} · {tr(look.label[0], look.label[1])}
                 </p>
                 <p data-testid={`text-gift-recipient-${g.player.id}`} className="truncate font-bold">
-                  {g.player.nickname}{mine && <span className="ml-1 text-xs opacity-70">(vous)</span>}
+                  {g.player.nickname}{mine && <span className="ml-1 text-xs opacity-70">({tr("vous", "you")})</span>}
                 </p>
                 {mine ? (
                   isOpen ? (
@@ -99,15 +100,15 @@ export function RewardGifts({ entries, viewerId, celebrationId }: { entries: Gif
                       type="button"
                       data-testid={`button-open-gift-${g.player.id}`}
                       onClick={() => open(g.player.id, g.title)}
-                      aria-label={`Ouvrir votre cadeau virtuel de ${g.rank === 1 ? "première" : "deuxième"} place`}
+                      aria-label={g.rank === 1 ? tr("Ouvrir votre cadeau virtuel de première place", "Open your first place gift") : tr("Ouvrir votre cadeau virtuel de deuxième place", "Open your second place gift")}
                       className="btn-arcade mt-1 max-w-full bg-accent px-4 py-1.5 text-sm"
                     >
-                      <Gift className="h-4 w-4" aria-hidden /> Ouvrir mon cadeau
+                      <Gift className="h-4 w-4" aria-hidden /> {tr("Ouvrir mon cadeau", "Open my gift")}
                     </button>
                   )
                 ) : (
                   <p className="flex items-center gap-1 text-sm opacity-75">
-                    <Lock className="h-3.5 w-3.5" aria-hidden /> {g.title} — seul·e {g.player.nickname} peut l'ouvrir
+                    <Lock className="h-3.5 w-3.5" aria-hidden /> {g.title}
                   </p>
                 )}
               </div>
@@ -116,7 +117,7 @@ export function RewardGifts({ entries, viewerId, celebrationId }: { entries: Gif
         })}
       </ul>
       <p className="mt-3 text-xs opacity-70" data-testid="text-gifts-disclaimer">
-        Récompenses purement virtuelles et symboliques : aucune valeur monétaire, rien à échanger, et elles ne modifient pas les scores.
+        {tr("Récompenses purement virtuelles et symboliques : aucune valeur monétaire, rien à échanger, et elles ne modifient pas les scores.", "Purely virtual, symbolic rewards: no monetary value, nothing to trade, and no effect on scores.")}
       </p>
       <p role="status" aria-live="polite" className="sr-only" data-testid="status-gift">{announce}</p>
     </section>

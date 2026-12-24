@@ -1,21 +1,22 @@
 import { useEffect, useRef, useState } from "react";
 import type { GameRoom, GamePlayer } from "@workspace/api-client-react";
 import { useClock, type Act } from "@/hooks/use-game-room";
-import { puzzleScore, PUZZLE_SIDE } from "@workspace/game-rules";
+import { puzzleDuration, puzzleScore } from "@workspace/game-rules";
 import { assetUrl } from "@/lib/game";
+import { tr } from "@/lib/i18n";
 import { sfx } from "@/lib/sound";
 import { Confetti } from "@/components/confetti";
 
-/** Position d'une pièce dans l'image découpée. */
-const crop = (image: string, piece: number) => ({
+/** Where a piece sits in the cut picture. */
+const crop = (image: string, piece: number, side: number) => ({
   backgroundImage: `url(${assetUrl(image)})`,
-  backgroundSize: `${PUZZLE_SIDE * 100}%`,
-  backgroundPosition: `${((piece % PUZZLE_SIDE) * 100) / (PUZZLE_SIDE - 1)}% ${(Math.floor(piece / PUZZLE_SIDE) * 100) / (PUZZLE_SIDE - 1)}%`,
+  backgroundSize: `${side * 100}%`,
+  backgroundPosition: `${((piece % side) * 100) / (side - 1)}% ${(Math.floor(piece / side) * 100) / (side - 1)}%`,
 });
-const PIECES = Array.from({ length: PUZZLE_SIDE ** 2 }, (_, i) => i);
 
 export function PuzzleStage({ room, me, act, getNow }: { room: GameRoom; me: GamePlayer; act: Act; getNow: () => number }) {
   const [tiles, setTiles] = useState(me.tiles);
+  const side = Math.sqrt(tiles.length) || 3, total = side * side;
   const [selected, setSelected] = useState<number | null>(null);
   const [dragged, setDragged] = useState<number | null>(null);
   const [target, setTarget] = useState<number | null>(null);
@@ -63,7 +64,7 @@ export function PuzzleStage({ room, me, act, getNow }: { room: GameRoom; me: Gam
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const slot = Number(e.key) - 1;
-      if (!e.repeat && Number.isInteger(slot) && slot >= 0 && slot < PIECES.length) tapRef.current(slot);
+      if (!e.repeat && Number.isInteger(slot) && slot >= 0 && slot < tilesRef.current.length) tapRef.current(slot);
       if (e.key === "Escape") setSelected(null);
     };
     window.addEventListener("keydown", onKey);
@@ -72,8 +73,8 @@ export function PuzzleStage({ room, me, act, getNow }: { room: GameRoom; me: Gam
 
   const slotAt = (x: number, y: number) => {
     const box = board.current!.getBoundingClientRect();
-    const col = Math.floor(((x - box.left) / box.width) * PUZZLE_SIDE), row = Math.floor(((y - box.top) / box.height) * PUZZLE_SIDE);
-    return col >= 0 && row >= 0 && col < PUZZLE_SIDE && row < PUZZLE_SIDE ? row * PUZZLE_SIDE + col : null;
+    const col = Math.floor(((x - box.left) / box.width) * side), row = Math.floor(((y - box.top) / box.height) * side);
+    return col >= 0 && row >= 0 && col < side && row < side ? row * side + col : null;
   };
   // The dragged piece is moved directly: React only renders when the target changes.
   const move = (e: React.PointerEvent) => {
@@ -101,25 +102,25 @@ export function PuzzleStage({ room, me, act, getNow }: { room: GameRoom; me: Gam
   };
 
   const placed = tiles.filter((piece, slot) => piece === slot).length;
-  const potential = useClock(getNow, (now) => (now >= room.endsAt ? 0 : puzzleScore(Math.floor((now - room.startsAt) / 250) * 250)), 120);
-  const gain = me.solved ? me.scores[3] : potential;
+  const potential = useClock(getNow, (now) => (now >= room.endsAt ? 0 : puzzleScore(Math.floor((now - room.startsAt) / 250) * 250, puzzleDuration(room.settings))), 120);
+  const gain = me.solved ? me.scores[room.stage] : potential;
 
   return (
     <div className="mx-auto grid min-h-0 w-full max-w-6xl flex-1 grid-rows-[auto_1fr] gap-3 p-3 pb-[max(.75rem,env(safe-area-inset-bottom))] flat:grid-cols-[1fr_240px] flat:grid-rows-1 lg:grid-cols-[1fr_300px] lg:grid-rows-1 lg:gap-6">
       <aside className="ticket flex items-center gap-3 p-2.5 flat:order-last flat:flex-col flat:items-stretch flat:self-center lg:order-last lg:flex-col lg:items-stretch lg:self-center lg:p-4">
-        <img src={assetUrl(room.puzzle.image)} alt="Image à reconstituer" draggable={false} className="h-24 w-24 shrink-0 rounded-xl border-2 border-foreground object-cover short:h-20 short:w-20 lg:h-auto lg:w-full" />
+        <img src={assetUrl(room.puzzle.image)} alt={tr("Image à reconstituer", "Picture to rebuild")} draggable={false} className="h-24 w-24 shrink-0 rounded-xl border-2 border-foreground object-cover short:h-20 short:w-20 lg:h-auto lg:w-full" />
         <div className="min-w-0 flex-1">
-          <p className="font-mono text-xs uppercase opacity-60">Modèle · {room.puzzle.category}</p>
+          <p className="font-mono text-xs uppercase opacity-60">{tr("Modèle", "Model")} · {room.puzzle.category}</p>
           <p className="truncate font-display text-lg font-extrabold lg:text-xl">{room.puzzle.name}</p>
-          <p className="text-sm font-semibold" data-testid="status-puzzle">{solved ? "Image reconstituée !" : `${placed}/9 pièces bien placées`}</p>
-          <p className="mt-1 font-mono text-sm font-bold tabular-nums" data-testid="text-puzzle-reward">{solved ? "Gagné" : "À gagner"} : {gain} pts</p>
+          <p className="text-sm font-semibold" data-testid="status-puzzle">{solved ? tr("Image reconstituée !", "Picture complete!") : `${placed}/${total} ${tr("pièces bien placées", "pieces in place")}`}</p>
+          <p className="mt-1 font-mono text-sm font-bold tabular-nums" data-testid="text-puzzle-reward">{solved ? tr("Gagné", "Won") : tr("À gagner", "To win")} : {gain} pts</p>
         </div>
-        <p className="hidden text-sm text-muted-foreground lg:block">Glissez une pièce sur une autre pour les échanger, ou touchez les deux. Au clavier : touches 1 à 9. Une coche verte indique une pièce bien placée.</p>
+        <p className="hidden text-sm text-muted-foreground lg:block">{tr("Glissez une pièce sur une autre pour les échanger, ou touchez les deux. Une coche verte indique une pièce bien placée.", "Drag one piece onto another to swap them, or tap both. A green tick marks a piece in place.")}{side === 3 && tr(" Au clavier : touches 1 à 9.", " On a keyboard: keys 1 to 9.")}</p>
       </aside>
       <div className="grid min-h-0 place-items-center [container-type:size]">
         <div className="table-mat relative w-[min(100cqw,100cqh)] rounded-2xl p-2 sm:p-3">
           <div ref={board} data-testid="puzzle-board" data-solved={solved} className="no-touch relative aspect-square w-full select-none">
-            {PIECES.map((piece) => {
+            {Array.from({ length: total }, (_, piece) => piece).map((piece) => {
               const slot = tiles.indexOf(piece), good = piece === slot;
               return (
                 <button
@@ -128,7 +129,7 @@ export function PuzzleStage({ room, me, act, getNow }: { room: GameRoom; me: Gam
                   data-slot={slot}
                   data-piece={piece}
                   data-testid={`puzzle-slot-${slot}`}
-                  aria-label={`Case ${slot + 1}${good ? ", bien placée" : ""}`}
+                  aria-label={`${tr("Case", "Slot")} ${slot + 1}${good ? tr(", bien placée", ", in place") : ""}`}
                   aria-pressed={selected === slot}
                   disabled={solved}
                   onPointerDown={(e) => {
@@ -141,7 +142,7 @@ export function PuzzleStage({ room, me, act, getNow }: { room: GameRoom; me: Gam
                   onPointerCancel={() => release(null)}
                   onClick={(e) => { if (e.detail === 0) tap(slot); }}
                   className={`tile focus-ring ${dragged === slot ? "held" : ""} ${selected === slot ? "chosen" : ""} ${target === slot ? "aimed" : ""} ${good ? "good" : ""}`}
-                  style={{ ...crop(room.puzzle.image, piece), left: `${(slot % PUZZLE_SIDE) * (100 / PUZZLE_SIDE)}%`, top: `${Math.floor(slot / PUZZLE_SIDE) * (100 / PUZZLE_SIDE)}%` }}
+                  style={{ ...crop(room.puzzle.image, piece, side), width: `${100 / side}%`, height: `${100 / side}%`, left: `${(slot % side) * (100 / side)}%`, top: `${Math.floor(slot / side) * (100 / side)}%` }}
                 />
               );
             })}

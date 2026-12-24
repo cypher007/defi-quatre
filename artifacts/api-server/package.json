@@ -8,7 +8,7 @@
     "build": "node ./build.mjs",
     "start": "node --enable-source-maps ./dist/index.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "esbuild src/lib/game-engine.test.ts src/lib/game-quiz-validation.test.ts --bundle --platform=node --format=esm --out-extension:.js=.mjs --outdir=/tmp/defi-game-tests && node --test /tmp/defi-game-tests/game-engine.test.mjs /tmp/defi-game-tests/game-quiz-validation.test.mjs"
+    "test": "esbuild src/lib/*.test.ts --bundle --platform=node --format=esm --out-extension:.js=.mjs --outdir=/tmp/defi-game-tests && node --test /tmp/defi-game-tests/*.test.mjs"
   },
   "dependencies": {
     "@workspace/game-rules": "workspace:*",

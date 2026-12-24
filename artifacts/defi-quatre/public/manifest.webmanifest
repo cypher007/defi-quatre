@@ -1,7 +1,7 @@
 {
   "name": "Qizl",
   "short_name": "Qizl",
-  "description": "Quatre épreuves, un seul vainqueur : fruits, quiz, plats du monde et puzzle photo.",
+  "description": "Choisissez quatre jeux parmi neuf et défiez vos amis dans Qizl.",
   "lang": "fr",
   "start_url": ".",
   "scope": ".",

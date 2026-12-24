@@ -12,6 +12,7 @@ const numbers: Record<string, string> = {
 const fillers = new Set(["le", "la", "les", "de", "du", "des", "d", "l", "un", "une", "a", "au", "aux", "en", "et",
   "point", "points", "joueur", "joueurs", "metre", "metres", "seconde", "secondes", "sec", "s", "m", "cm", "an", "ans",
   "but", "buts", "titre", "titres", "medaille", "medailles", "victoire", "victoires", "minute", "minutes", "min",
+  "the", "an", "of", "and", "in", "on", "player", "players", "year", "years", "hour", "hours",
   "heure", "heures", "h", "kilometre", "kilometres", "km", "set", "sets", "tour", "tours", "fois"]);
 export function normalizeQuizText(text: string) {
   return text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase()

@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { GameSettings } from './gameSettings';
 
 export interface RoomInput {
   /**
@@ -13,4 +14,10 @@ export interface RoomInput {
      */
   nickname: string;
   solo: boolean;
+  settings?: GameSettings;
+  /**
+     * @maxItems 150
+     * @items.maxLength 24
+     */
+  recent?: string[];
 }
