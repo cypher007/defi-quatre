@@ -122,6 +122,11 @@ test("Activation par geste, réglages séparés, célébration unique, pause de 
   assert.equal(FakeAudio.instances.length, before + 1);
   const fake = FakeAudio.instances.at(-1)!;
   assert.equal(sound.getAudioStatus(), "ready");
+  sound.setMusicStyle("electro");
+  assert.equal(sound.getMusicStyle(), "electro");
+  assert.equal(settings.get("defi4.musicStyle"), "electro");
+  sound.setMusicStyle("chill");
+  assert.equal(sound.getMusicStyle(), "chill");
   const beforeClaps = fake.buffers.length;
   sound.setAudioScene("results");
   sound.celebrate("room:stage:0");

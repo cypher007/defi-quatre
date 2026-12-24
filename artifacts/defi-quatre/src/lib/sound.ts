@@ -1,22 +1,33 @@
 import { AudioSynth } from "./audio-synth";
-import { ArcadeMusic, type AudioScene } from "./music";
+import { ArcadeMusic, type AudioScene, type MusicStyle } from "./music";
 
 const stored = (key: string) => { try { return localStorage.getItem(key) !== "off"; } catch { return true; } };
 let enabled = stored("defi4.sound"), musicEnabled = stored("defi4.music");
+const readMusicStyle = (): MusicStyle => {
+  try {
+    const value = localStorage.getItem("defi4.musicStyle");
+    return value === "chill" || value === "electro" ? value : "arcade";
+  } catch { return "arcade"; }
+};
+let musicStyle = readMusicStyle();
 let synth: AudioSynth | null = null, music: ArcadeMusic | null = null;
 let scene: AudioScene = "lobby";
 let status: "locked" | "ready" | "unavailable" = "locked";
 const listeners = new Set<(v: boolean) => void>(), musicListeners = new Set<(v: boolean) => void>();
+const musicStyleListeners = new Set<(v: MusicStyle) => void>();
 const statusListeners = new Set<(v: typeof status) => void>();
 const celebrations = new Set<string>();
 let pendingCelebration: string | null = null;
 
 export const isSoundOn = () => enabled;
 export const isMusicOn = () => musicEnabled;
+export const getMusicStyle = () => musicStyle;
 export const getAudioStatus = () => status;
 const persist = (key: string, value: boolean) => { try { localStorage.setItem(key, value ? "on" : "off"); } catch { /* Private browsing can deny storage. */ } };
+const persistMusicStyle = (value: MusicStyle) => { try { localStorage.setItem("defi4.musicStyle", value); } catch { /* Private browsing can deny storage. */ } };
 export function onSoundChange(fn: (v: boolean) => void) { listeners.add(fn); return () => { listeners.delete(fn); }; }
 export function onMusicChange(fn: (v: boolean) => void) { musicListeners.add(fn); return () => { musicListeners.delete(fn); }; }
+export function onMusicStyleChange(fn: (v: MusicStyle) => void) { musicStyleListeners.add(fn); return () => { musicStyleListeners.delete(fn); }; }
 export function onAudioStatusChange(fn: (v: typeof status) => void) { statusListeners.add(fn); return () => { statusListeners.delete(fn); }; }
 function notifyStatus(next: typeof status) { status = next; statusListeners.forEach(fn => fn(next)); }
 function sync() {
@@ -35,6 +46,7 @@ export async function unlockAudio() {
       synth = new AudioSynth(new Audio());
       music = new ArcadeMusic(synth);
       music.setScene(scene);
+      music.setStyle(musicStyle);
     }
     await synth.context.resume();
     notifyStatus(synth.context.state === "running" ? "ready" : "locked");
@@ -62,6 +74,13 @@ export function setMusic(value: boolean) {
   sync();
   musicListeners.forEach(fn => fn(value));
   if (value) void unlockAudio();
+}
+export function setMusicStyle(value: MusicStyle) {
+  if (value === musicStyle) return;
+  musicStyle = value;
+  persistMusicStyle(value);
+  music?.setStyle(value);
+  musicStyleListeners.forEach(fn => fn(value));
 }
 export function setAudioScene(value: AudioScene) {
   scene = value;

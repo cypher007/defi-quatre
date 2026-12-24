@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
-import { Volume2, VolumeX, HelpCircle, Music2 } from "lucide-react";
-import { isSoundOn, onSoundChange, setSound, isMusicOn, onMusicChange, setMusic, getAudioStatus, onAudioStatusChange } from "@/lib/sound";
+import { Volume2, VolumeX, HelpCircle, Music2, ListMusic, Check } from "lucide-react";
+import { isSoundOn, onSoundChange, setSound, isMusicOn, onMusicChange, setMusic, getMusicStyle, onMusicStyleChange, setMusicStyle, getAudioStatus, onAudioStatusChange } from "@/lib/sound";
+import { MUSIC_STYLES } from "@/lib/music";
 
 export function LogoMark({ size = 44 }: { size?: number }) {
   return (
@@ -38,17 +39,65 @@ export function SoundToggle() {
 function MusicToggle() {
   const [on, setOn] = useState(isMusicOn());
   const [sound, setSoundState] = useState(isSoundOn());
+  const [style, setStyle] = useState(getMusicStyle());
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
   useEffect(() => onMusicChange(setOn), []);
   useEffect(() => onSoundChange(setSoundState), []);
+  useEffect(() => onMusicStyleChange(setStyle), []);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      if (!menuRef.current?.contains(event.target as Node)) setMenuOpen(false);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("pointerdown", closeOnOutsideClick);
+    window.addEventListener("keydown", closeOnEscape);
+    return () => {
+      window.removeEventListener("pointerdown", closeOnOutsideClick);
+      window.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [menuOpen]);
   const active = on && sound;
-  return <button data-testid="button-music" onClick={() => {
+  const toggleMusic = () => {
     if (!active) { setSound(true); setMusic(true); } else setMusic(false);
-  }} className={`focus-ring relative grid h-10 w-10 place-items-center knob rounded-full ${active ? "knob-accent" : ""}`}
-    aria-label={active ? "Couper la musique de fond" : "Activer la musique de fond"} aria-pressed={active}
-    title={active ? "Musique activée" : "Musique coupée"}>
-    <Music2 size={18} />
-    {!active && <span className="absolute h-0.5 w-6 rotate-45 bg-foreground" />}
-  </button>;
+  };
+  return (
+    <div className="relative flex items-center gap-1" ref={menuRef}>
+      <button data-testid="button-music" onClick={toggleMusic} className={`focus-ring relative grid h-10 w-10 place-items-center knob rounded-full ${active ? "knob-accent" : ""}`}
+        aria-label={active ? "Couper la musique de fond" : "Activer la musique de fond"} aria-pressed={active}
+        title={active ? "Musique activée" : "Musique coupée"}>
+        <Music2 size={18} />
+        {!active && <span className="absolute h-0.5 w-6 rotate-45 bg-foreground" />}
+      </button>
+      <button data-testid="button-music-options" onClick={() => setMenuOpen(open => !open)}
+        className="focus-ring grid h-9 w-9 place-items-center knob rounded-full"
+        aria-label="Choisir une ambiance musicale" aria-expanded={menuOpen} aria-controls="music-style-panel" title="Choisir une ambiance musicale">
+        <ListMusic size={17} />
+      </button>
+      {menuOpen && (
+        <div id="music-style-panel" className="ticket absolute right-0 top-full z-50 mt-3 w-64 p-3 text-foreground" role="group" aria-label="Ambiance musicale">
+          <p className="px-2 pb-2 font-mono text-xs uppercase tracking-wider">Ambiance musicale</p>
+          <div className="grid gap-1">
+            {MUSIC_STYLES.map(option => (
+              <button key={option.id} type="button" aria-pressed={style === option.id}
+                data-testid={`button-music-style-${option.id}`}
+                onClick={() => { setMusicStyle(option.id); setMenuOpen(false); }}
+                className={`focus-ring flex min-h-12 items-center justify-between rounded-xl px-3 py-2 text-left hover:bg-muted ${style === option.id ? "bg-muted" : ""}`}>
+                <span>
+                  <span className="block font-bold">{option.label}</span>
+                  <span className="block text-xs text-muted-foreground">{option.description}</span>
+                </span>
+                {style === option.id && <Check size={18} aria-hidden />}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function TopBar({ right }: { right?: React.ReactNode }) {
