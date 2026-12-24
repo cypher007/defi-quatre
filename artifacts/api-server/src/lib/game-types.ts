@@ -1,19 +1,25 @@
+import type { Settings } from "@workspace/game-rules";
+
+/** One timed question of any game: quiz, dishes, flags, sums or words. */
 export interface Question {
-  text: string;
+  id?: string;
+  text?: string;
+  image?: string;
+  /** Scrambled letters of a word to find; `answer` is the word. */
+  letters?: string;
+  answer?: string;
   options: string[];
-  category: string;
+  category?: string;
   correct: number;
-  explanation: string;
+  /** Shown with the answer: dish or country name. */
+  name?: string;
+  explanation?: string;
   region?: string;
   qualityVersion?: number;
 }
-export interface Dish {
-  image: string;
-  name: string;
-  options: string[];
-  correct: number;
-}
+export type QuizQuestion = Question & { text: string; category: string; explanation: string };
 export interface Puzzle {
+  id: string;
   image: string;
   name: string;
   category: string;
@@ -23,15 +29,26 @@ export interface Player {
   id: string;
   nickname: string;
   tokenHash: string;
+  /** Account to credit at the end of the tournament; never sent to browsers. */
+  userId?: number;
   ready: boolean;
   lastSeen: number;
   scores: number[];
-  guesses: number[];
-  answers: number[];
+  /** Answers to the current game's questions, -1 while unanswered. */
+  picks: number[];
   slices: number[];
+  /** Elapsed times of the ice fruits cut, see fruitTime(). */
+  frozen: number[];
   tiles: number[];
+  /** Memory cards already paired. */
+  found: number[];
+  misses: number;
   solved: boolean;
-  lastAction: number;
+  /** Current and best run of correct answers, and fastest puzzle, for records. */
+  run: number;
+  lastRight: string;
+  bestRun: number;
+  puzzleMs?: number;
 }
 export interface Room {
   code: string;
@@ -39,17 +56,20 @@ export interface Room {
   hostId: string;
   phase: "lobby" | "countdown" | "playing" | "results" | "finished";
   stage: number;
+  settings: Settings;
   players: Player[];
   startsAt: number;
   endsAt: number;
-  quiz: Question[];
-  quizSource: string;
-  /** Set while the quiz is being written in the background (ms timestamp). */
-  quizPendingSince?: number;
-  dishes: Dish[];
+  /** Questions of the timed games chosen for this room, by game. */
+  sets: Partial<Record<string, Question[]>>;
+  quizSource: "ai" | "bank";
   puzzle: Puzzle;
+  /** Photo of each memory card, in board order. */
+  cards: string[];
   seed: number;
+  /** Contents served lately, so that rematches bring new ones. */
+  recent: string[];
 }
 export class GameError extends Error {
-  constructor(message: string, public status = 400) { super(message); }
+  constructor(message: string, public status = 400, public en = message) { super(message); }
 }

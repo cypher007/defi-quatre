@@ -6,15 +6,28 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './account';
+export * from './accountState';
 export * from './actionInput';
 export * from './actionInputAction';
-export * from './dish';
+export * from './credentials';
+export * from './deleteInput';
 export * from './gamePlayer';
 export * from './gameRoom';
 export * from './gameRoomPhase';
+export * from './gameRoomQuizSource';
+export * from './gameScore';
 export * from './gameSession';
+export * from './gameSettings';
+export * from './gameSettingsDifficulty';
+export * from './gameSettingsEdition';
+export * from './gameSettingsGamesItem';
+export * from './gameSettingsLang';
 export * from './healthStatus';
 export * from './joinInput';
+export * from './newAccount';
+export * from './pastResult';
 export * from './puzzle';
-export * from './quizQuestion';
+export * from './question';
+export * from './resetInput';
 export * from './roomInput';

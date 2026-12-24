@@ -74,6 +74,90 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/GameRoom"
+  /account/signup:
+    post:
+      operationId: signUp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Credentials"
+      responses:
+        "200":
+          description: Compte créé
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NewAccount"
+  /account/login:
+    post:
+      operationId: logIn
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Credentials"
+      responses:
+        "200":
+          description: Connexion
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountState"
+  /account/logout:
+    post:
+      operationId: logOut
+      responses:
+        "200":
+          description: Déconnexion
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountState"
+  /account/reset:
+    post:
+      operationId: resetPassword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResetInput"
+      responses:
+        "200":
+          description: Mot de passe remplacé
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NewAccount"
+  /account/delete:
+    post:
+      operationId: deleteAccount
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeleteInput"
+      responses:
+        "200":
+          description: Compte supprimé
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountState"
+  /account/me:
+    get:
+      operationId: getAccount
+      responses:
+        "200":
+          description: Compte connecté, avec ses records
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountState"
   /healthz:
     get:
       operationId: healthCheck
@@ -89,12 +173,27 @@ paths:
                 $ref: "#/components/schemas/HealthStatus"
 components:
   schemas:
+    GameSettings:
+      type: object
+      required: [games, difficulty, relaxed, edition, lang]
+      properties:
+        games:
+          type: array
+          minItems: 4
+          maxItems: 4
+          items: { type: string, enum: [fruits, quiz, dishes, puzzle, flags, citizen, math, memory, words] }
+        difficulty: { type: string, enum: [easy, normal, hard] }
+        relaxed: { type: boolean }
+        edition: { type: string, enum: [world, africa] }
+        lang: { type: string, enum: [fr, en] }
     RoomInput:
       type: object
       required: [nickname, solo]
       properties:
         nickname: { type: string, minLength: 2, maxLength: 20 }
         solo: { type: boolean }
+        settings: { $ref: "#/components/schemas/GameSettings" }
+        recent: { type: array, maxItems: 150, items: { type: string, maxLength: 24 } }
     JoinInput:
       type: object
       required: [nickname, code]
@@ -106,13 +205,15 @@ components:
       required: [token, action]
       properties:
         token: { type: string }
-        action: { type: string, enum: [ready, start, next, replay, leave, slice, answer, guess, swap] }
+        action: { type: string, enum: [ready, configure, start, next, replay, leave, slice, pick, spell, swap, pair] }
         ready: { type: boolean }
+        settings: { $ref: "#/components/schemas/GameSettings" }
         target: { type: integer }
         answer: { type: integer, minimum: 0, maximum: 3 }
         question: { type: integer, minimum: 0, maximum: 9 }
-        from: { type: integer, minimum: 0, maximum: 8 }
-        to: { type: integer, minimum: 0, maximum: 8 }
+        text: { type: string, maxLength: 12 }
+        from: { type: integer, minimum: 0, maximum: 19 }
+        to: { type: integer, minimum: 0, maximum: 19 }
     GameSession:
       type: object
       required: [token, playerId, room]
@@ -122,7 +223,7 @@ components:
         room: { $ref: "#/components/schemas/GameRoom" }
     GamePlayer:
       type: object
-      required: [id, nickname, ready, connected, scores, total, guesses, answers, tiles, solved]
+      required: [id, nickname, ready, connected, scores, total, picks, tiles, found, slices, frozen, misses, solved]
       properties:
         id: { type: string }
         nickname: { type: string }
@@ -130,9 +231,12 @@ components:
         connected: { type: boolean }
         scores: { type: array, items: { type: integer } }
         total: { type: integer }
-        guesses: { type: array, items: { type: integer } }
-        answers: { type: array, items: { type: integer } }
+        picks: { type: array, items: { type: integer } }
         tiles: { type: array, items: { type: integer } }
+        found: { type: array, items: { type: integer } }
+        slices: { type: array, items: { type: integer } }
+        frozen: { type: array, items: { type: number } }
+        misses: { type: integer }
         solved: { type: boolean }
     Puzzle:
       type: object
@@ -141,42 +245,95 @@ components:
         image: { type: string }
         name: { type: string }
         category: { type: string }
-    Dish:
+    Question:
       type: object
-      required: [image, options]
-      properties:
-        image: { type: string }
-        options: { type: array, items: { type: string } }
-        name: { type: string }
-        correct: { type: integer }
-    QuizQuestion:
-      type: object
-      required: [text, options, category]
+      required: [options]
       properties:
         text: { type: string }
+        image: { type: string }
+        letters: { type: string }
         options: { type: array, items: { type: string } }
         category: { type: string }
         correct: { type: integer }
+        name: { type: string }
         explanation: { type: string }
     GameRoom:
       type: object
-      required: [code, solo, hostId, phase, stage, players, serverTime, startsAt, endsAt, quiz, quizSource, dishes, puzzle, seed, questionIndex]
+      required: [code, solo, hostId, phase, stage, settings, players, serverTime, startsAt, endsAt, questions, quizSource, puzzle, cards, preload, seen, seed, questionIndex]
       properties:
         code: { type: string }
         solo: { type: boolean }
         hostId: { type: string }
         phase: { type: string, enum: [lobby, countdown, playing, results, finished] }
         stage: { type: integer }
+        settings: { $ref: "#/components/schemas/GameSettings" }
         players: { type: array, items: { $ref: "#/components/schemas/GamePlayer" } }
         serverTime: { type: number }
         startsAt: { type: number }
         endsAt: { type: number }
-        quiz: { type: array, items: { $ref: "#/components/schemas/QuizQuestion" } }
-        quizSource: { type: string }
-        dishes: { type: array, items: { $ref: "#/components/schemas/Dish" } }
+        questions: { type: array, items: { $ref: "#/components/schemas/Question" } }
+        quizSource: { type: string, enum: [ai, bank] }
         puzzle: { $ref: "#/components/schemas/Puzzle" }
+        cards: { type: array, items: { type: string } }
+        preload: { type: array, items: { type: string } }
+        seen: { type: array, items: { type: string } }
         seed: { type: integer }
         questionIndex: { type: integer }
+    Credentials:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string, minLength: 3, maxLength: 20 }
+        password: { type: string, minLength: 8, maxLength: 128 }
+    ResetInput:
+      type: object
+      required: [username, recoveryCode, password]
+      properties:
+        username: { type: string, minLength: 3, maxLength: 20 }
+        recoveryCode: { type: string, minLength: 16, maxLength: 32 }
+        password: { type: string, minLength: 8, maxLength: 128 }
+    DeleteInput:
+      type: object
+      required: [password]
+      properties:
+        password: { type: string, minLength: 1, maxLength: 128 }
+    GameScore:
+      type: object
+      required: [game, score]
+      properties:
+        game: { type: string }
+        score: { type: integer }
+    PastResult:
+      type: object
+      required: [total, rank, players, date]
+      properties:
+        total: { type: integer }
+        rank: { type: integer }
+        players: { type: integer }
+        date: { type: string }
+    Account:
+      type: object
+      required: [username, played, wins, bestTotal, bestRun, bestByGame, badges, history]
+      properties:
+        username: { type: string }
+        played: { type: integer }
+        wins: { type: integer }
+        bestTotal: { type: integer }
+        bestRun: { type: integer }
+        fastestPuzzleMs: { type: integer }
+        bestByGame: { type: array, items: { $ref: "#/components/schemas/GameScore" } }
+        badges: { type: array, items: { type: string } }
+        history: { type: array, items: { $ref: "#/components/schemas/PastResult" } }
+    AccountState:
+      type: object
+      properties:
+        account: { $ref: "#/components/schemas/Account" }
+    NewAccount:
+      type: object
+      required: [account, recoveryCode]
+      properties:
+        account: { $ref: "#/components/schemas/Account" }
+        recoveryCode: { type: string }
     HealthStatus:
       type: object
       properties:

@@ -4,37 +4,30 @@ import { useQueryClient } from "@tanstack/react-query";
 import { getGetRoomQueryKey, useCreateRoom, useHealthCheck, useJoinRoom } from "@workspace/api-client-react";
 import type { GameSession } from "@workspace/api-client-react";
 import { TopBar, StageIcon, PigeonSvg } from "@/components/brand";
-import { STAGES, errorMessage, saveSession, loadSession } from "@/lib/game";
+import { useAccount } from "@/components/account-panel";
+import { GAME_IDS } from "@workspace/game-rules";
+import { errorMessage, gameInfo, loadRecent, loadSession, loadSettings, readChallenge, saveSession } from "@/lib/game";
+import { num, tr } from "@/lib/i18n";
 import { ArrowRight, User, Users, DoorOpen, AlertTriangle } from "lucide-react";
-
-const LOADING_LINES = [
-  "On aiguise les couteaux à fruits…",
-  "Le maître du quiz rédige vos 10 questions…",
-  "On dresse les assiettes…",
-  "On mélange les pièces du puzzle…",
-];
 
 export default function Home() {
   const [, navigate] = useLocation();
   const qc = useQueryClient();
   const invited = new URLSearchParams(window.location.search).get("salon")?.toUpperCase() ?? "";
+  const [challenge] = useState(() => readChallenge(window.location.search));
+  const { account } = useAccount();
   const existingSession = loadSession();
-  useEffect(() => { document.title = "Défi Quatre — Tournoi arcade entre amis"; }, []);
+  useEffect(() => { document.title = tr("Défi Quatre — Tournoi arcade entre amis", "Défi Quatre — Arcade tournament with friends"); }, []);
   const [nickname, setNickname] = useState(() => { try { return localStorage.getItem("defi4.nick") ?? ""; } catch { return ""; } });
   const [code, setCode] = useState(invited);
   const [mode, setMode] = useState<"solo" | "create" | null>(null);
-  const [line, setLine] = useState(0);
+  // A signed-in player does not have to type a name.
+  useEffect(() => { if (account) setNickname((n) => n || account.username); }, [account]);
   const create = useCreateRoom();
   const join = useJoinRoom();
   const health = useHealthCheck({ query: { queryKey: ["/api/healthz"], retry: 1, refetchInterval: 15000 } });
   const nickOk = nickname.trim().length >= 2 && nickname.trim().length <= 20;
   const codeOk = /^[A-Z0-9]{6}$/.test(code);
-
-  useEffect(() => {
-    if (!create.isPending) return;
-    const id = setInterval(() => setLine((l) => (l + 1) % LOADING_LINES.length), 2400);
-    return () => clearInterval(id);
-  }, [create.isPending]);
 
   const enter = (s: GameSession) => {
     saveSession({ token: s.token, playerId: s.playerId, code: s.room.code });
@@ -47,7 +40,7 @@ export default function Home() {
     if (!nickOk) return;
     remember();
     setMode(solo ? "solo" : "create");
-    create.mutate({ data: { nickname: nickname.trim(), solo } }, { onSuccess: enter });
+    create.mutate({ data: { nickname: nickname.trim(), solo, settings: challenge?.settings ?? loadSettings(), recent: loadRecent() } }, { onSuccess: enter });
   };
   const doJoin = () => {
     if (!nickOk || !codeOk) return;
@@ -55,52 +48,32 @@ export default function Home() {
     join.mutate({ data: { nickname: nickname.trim(), code } }, { onSuccess: enter });
   };
 
-  if (create.isPending) {
-    return (
-      <main className="grid min-h-[100dvh] place-items-center p-6 text-center">
-        <div className="max-w-md">
-          <div className="mx-auto flex w-fit gap-3">
-            {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="wobble" style={{ animationDelay: `${i * 0.2}s` }}><StageIcon stage={i} size={54} /></div>
-            ))}
-          </div>
-          <h1 className="mt-6 font-display text-3xl font-extrabold text-3d">Préparation du tournoi</h1>
-          <p key={line} className="rise mt-2 text-muted-foreground" data-testid="status-generating">{LOADING_LINES[line]}</p>
-          <p className="mt-4 font-mono text-xs opacity-60">Ouverture du salon…</p>
-          <div className="mx-auto mt-6 well h-4 w-64 overflow-hidden rounded-full">
-            <div className="h-full w-1/3 bg-primary marquee" style={{ animationDuration: "1.6s" }} />
-          </div>
-        </div>
-      </main>
-    );
-  }
-
   return (
     <div className="min-h-[100dvh]">
       <TopBar />
       <main className="mx-auto grid max-w-6xl gap-8 px-4 pb-16 pt-4 lg:grid-cols-[1.15fr_1fr] lg:pt-10">
         <section className="rise">
-          <p className="font-mono text-sm uppercase tracking-widest text-secondary">Tournoi d'arcade entre amis</p>
+          <p className="font-mono text-sm uppercase tracking-widest text-secondary">{tr("Tournoi d’arcade entre amis", "Arcade tournament with friends")}</p>
           <h1 className="mt-3 font-display text-[clamp(3rem,9vw,6.5rem)] font-extrabold leading-[0.98] text-3d">
-            Quatre épreuves.<br />
-            <span className="text-primary">1 seul</span> vainqueur.
+            {tr("Quatre épreuves.", "Four rounds.")}<br />
+            <span className="text-primary">{tr("1 seul", "Only 1")}</span> {tr("vainqueur.", "winner.")}
           </h1>
           <p className="mt-5 max-w-lg text-lg text-muted-foreground">
-            Tranchez des fruits, répondez au quiz, devinez l’origine des plats, puis reconstituez le puzzle. Seul ou jusqu'à 10, mêmes défis pour tous.
+            {tr("Composez votre tournoi : quatre jeux à choisir parmi neuf. Seul ou jusqu’à 10, mêmes défis pour tous.", "Build your tournament: pick four games out of nine. Solo or up to 10 players, same challenges for all.")}
           </p>
-          <div className="mt-8 grid max-w-lg grid-cols-4 gap-3">
-            {STAGES.map((s, i) => (
-              <div key={i} className="ticket tile-3d flex flex-col items-center gap-1 p-3 text-center" style={{ transform: `rotate(${[-3, 2, -1, 3][i]}deg)` }}>
-                <span className="stage-orb"><StageIcon stage={i} size={40} /></span>
-                <span className="text-xs font-bold">{s.short}</span>
-              </div>
+          <ul className="mt-4 grid max-w-lg grid-cols-9 gap-1 sm:mt-8 sm:grid-cols-3 sm:gap-3" data-testid="list-games">
+            {GAME_IDS.map((g, i) => (
+              <li key={g} className="flex flex-col items-center gap-1 text-center sm:rounded-2xl sm:border-2 sm:border-foreground sm:bg-card sm:p-2 sm:shadow-[0_4px_0_hsl(var(--ink))]" style={{ rotate: `${[-2, 1.5, -1, 2, -1.5, 1][i % 6]}deg` }}>
+                <StageIcon game={g} size={32} />
+                <span className="sr-only font-bold sm:not-sr-only sm:text-sm">{gameInfo(g).name}</span>
+              </li>
             ))}
-          </div>
+          </ul>
         </section>
 
         <section className="ticket panel-night rise relative self-start p-6" style={{ animationDelay: "100ms" }}>
           <div className="absolute -right-4 -top-8 bob"><PigeonSvg size={72} /></div>
-          <label htmlFor="nick" className="font-mono text-xs uppercase tracking-widest">Votre pseudo</label>
+          <label htmlFor="nick" className="font-mono text-xs uppercase tracking-widest">{tr("Votre pseudo", "Your nickname")}</label>
           <div className="mt-2 flex items-center gap-2 well rounded-2xl px-3">
             <User size={18} />
             <input
@@ -109,41 +82,45 @@ export default function Home() {
               value={nickname}
               maxLength={20}
               onChange={(e) => setNickname(e.target.value)}
-              placeholder="ex. Capucine"
+              placeholder={tr("ex. Capucine", "e.g. Amina")}
               className="w-full bg-transparent py-3 font-display text-xl font-bold outline-none"
               autoComplete="nickname"
             />
           </div>
-          {!nickOk && nickname.length > 0 && <p className="mt-1 text-sm font-semibold text-accent">Entre 2 et 20 caractères.</p>}
+          {!nickOk && nickname.length > 0 && <p className="mt-1 text-sm font-semibold text-accent">{tr("Entre 2 et 20 caractères.", "Between 2 and 20 characters.")}</p>}
 
-          {invited && <p className="mt-4 rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-foreground">Invitation reçue pour le salon {invited}. Choisissez un pseudo et rejoignez.</p>}
+          {invited && <p className="mt-4 rounded-xl bg-accent px-3 py-2 text-sm font-semibold text-foreground">{tr(`Invitation reçue pour le salon ${invited}. Choisissez un pseudo et rejoignez.`, `You are invited to room ${invited}. Choose a nickname and join.`)}</p>}
+          {!invited && challenge && <div className="mt-4 rounded-xl bg-accent px-3 py-2 text-foreground" data-testid="section-challenge">
+            <p className="font-bold">{tr(`${challenge.from} vous défie : ${num(challenge.score)} points à battre !`, `${challenge.from} challenges you: ${num(challenge.score)} points to beat!`)}</p>
+            <p className="text-sm">{challenge.settings.games.map((g) => gameInfo(g).short).join(" · ")}</p>
+          </div>}
 
           <div className={`mt-6 grid gap-3 ${invited ? "order-last" : ""}`}>
             {existingSession && <button onClick={() => navigate(`/salon/${existingSession.code}`)} className="btn-arcade bg-accent">
-              Reprendre ma partie <ArrowRight size={18} />
+              {tr("Reprendre ma partie", "Back to my game")} <ArrowRight size={18} />
             </button>}
-            <button data-testid="button-solo" disabled={!nickOk} onClick={() => doCreate(true)} className="btn-arcade justify-between bg-primary text-primary-foreground">
-              <span className="flex items-center gap-2"><User size={18} /> Jouer en solo</span><ArrowRight size={18} />
+            <button data-testid="button-solo" disabled={!nickOk || create.isPending} onClick={() => doCreate(true)} className="btn-arcade justify-between bg-primary text-primary-foreground">
+              <span className="flex items-center gap-2"><User size={18} /> {tr("Jouer en solo", "Play solo")}</span><ArrowRight size={18} />
             </button>
-            <button data-testid="button-create" disabled={!nickOk} onClick={() => doCreate(false)} className="btn-arcade justify-between bg-secondary text-secondary-foreground">
-              <span className="flex items-center gap-2"><Users size={18} /> Créer un salon</span><ArrowRight size={18} />
+            <button data-testid="button-create" disabled={!nickOk || create.isPending} onClick={() => doCreate(false)} className="btn-arcade justify-between bg-secondary text-secondary-foreground">
+              <span className="flex items-center gap-2"><Users size={18} /> {tr("Créer un salon", "Create a room")}</span><ArrowRight size={18} />
             </button>
           </div>
           {create.isError && (
             <div className="mt-3 flex items-start gap-2 rounded-xl border-2 border-destructive bg-card p-3 text-sm text-foreground" role="alert" data-testid="error-create">
               <AlertTriangle size={18} className="shrink-0 text-destructive" />
               <div className="flex-1">
-                <p className="font-bold">La préparation a échoué.</p>
+                <p className="font-bold">{tr("La préparation a échoué.", "Something went wrong.")}</p>
                 <p>{errorMessage(create.error)}</p>
               </div>
-              <button data-testid="button-retry-create" onClick={() => doCreate(mode === "solo")} className="font-bold underline">Réessayer</button>
+              <button data-testid="button-retry-create" onClick={() => doCreate(mode === "solo")} className="font-bold underline">{tr("Réessayer", "Try again")}</button>
             </div>
           )}
 
-          <div className="my-6 flex items-center gap-3 text-xs uppercase tracking-widest opacity-50"><span className="h-px flex-1 bg-white" />ou<span className="h-px flex-1 bg-white" /></div>
+          <div className="my-6 flex items-center gap-3 text-xs uppercase tracking-widest opacity-50"><span className="h-px flex-1 bg-white" />{tr("ou", "or")}<span className="h-px flex-1 bg-white" /></div>
 
           <form onSubmit={(e) => { e.preventDefault(); doJoin(); }} className="space-y-3 rounded-2xl bg-[#b271bde3] p-4">
-            <label htmlFor="code" className="font-mono text-xs uppercase tracking-widest">Rejoindre un salon</label>
+            <label htmlFor="code" className="font-mono text-xs uppercase tracking-widest">{tr("Rejoindre un salon", "Join a room")}</label>
             <div className="flex gap-2">
               <input
                 id="code"
@@ -156,7 +133,7 @@ export default function Home() {
                 autoCapitalize="characters"
               />
               <button type="submit" data-testid="button-join" disabled={!nickOk || !codeOk || join.isPending} className="btn-arcade bg-accent">
-                <DoorOpen size={18} /> {join.isPending ? "…" : "Entrer"}
+                <DoorOpen size={18} /> {join.isPending ? "…" : tr("Entrer", "Join")}
               </button>
             </div>
             {join.isError && <p className="rounded-lg bg-card px-2 py-1 text-sm text-destructive" role="alert" data-testid="error-join">{errorMessage(join.error)}</p>}
@@ -164,7 +141,7 @@ export default function Home() {
 
           <p className="mt-6 flex items-center gap-2 font-mono text-[11px] opacity-60" data-testid="status-health">
             <span className={`h-2 w-2 rounded-full ${health.isError ? "bg-destructive" : health.data ? "bg-emerald-400" : "bg-muted-foreground"}`} />
-            {health.isError ? "Serveur injoignable" : health.data ? "Serveur en ligne" : "Connexion au serveur…"}
+            {health.isError ? tr("Serveur injoignable", "Server unreachable") : health.data ? tr("Serveur en ligne", "Server online") : tr("Connexion au serveur…", "Connecting…")}
           </p>
         </section>
       </main>

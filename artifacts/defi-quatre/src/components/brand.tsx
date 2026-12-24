@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
-import { Volume2, VolumeX, HelpCircle, Music2 } from "lucide-react";
+import { Volume2, VolumeX, HelpCircle, Music2, User } from "lucide-react";
+import type { GameId } from "@workspace/game-rules";
+import { getLang, setLang, tr } from "@/lib/i18n";
 import { isSoundOn, onSoundChange, setSound, isMusicOn, onMusicChange, setMusic, getAudioStatus, onAudioStatusChange } from "@/lib/sound";
 
 export function LogoMark({ size = 44 }: { size?: number }) {
@@ -26,9 +28,9 @@ export function SoundToggle() {
       data-testid="button-sound"
       onClick={() => setSound(!on)}
       className="focus-ring grid h-10 w-10 place-items-center knob rounded-full"
-      aria-label={on ? "Couper le son" : "Activer le son"}
+      aria-label={on ? tr("Couper le son", "Mute") : tr("Activer le son", "Turn sound on")}
       aria-pressed={on}
-      title={status === "unavailable" ? "Audio indisponible dans ce navigateur" : on ? "Sons et applaudissements activés — cliquer pour tout couper" : "Son coupé — cliquer pour activer"}
+      title={status === "unavailable" ? tr("Audio indisponible dans ce navigateur", "Audio is not available in this browser") : on ? tr("Sons activés, cliquer pour tout couper", "Sound on, click to mute everything") : tr("Son coupé, cliquer pour activer", "Muted, click to turn on")}
     >
       {on ? <Volume2 size={18} /> : <VolumeX size={18} />}
     </button>
@@ -44,8 +46,8 @@ function MusicToggle() {
   return <button data-testid="button-music" onClick={() => {
     if (!active) { setSound(true); setMusic(true); } else setMusic(false);
   }} className={`focus-ring relative grid h-10 w-10 place-items-center knob rounded-full ${active ? "knob-accent" : ""}`}
-    aria-label={active ? "Couper la musique de fond" : "Activer la musique de fond"} aria-pressed={active}
-    title={active ? "Musique activée" : "Musique coupée"}>
+    aria-label={active ? tr("Couper la musique de fond", "Turn music off") : tr("Activer la musique de fond", "Turn music on")} aria-pressed={active}
+    title={active ? tr("Musique activée", "Music on") : tr("Musique coupée", "Music off")}>
     <Music2 size={18} />
     {!active && <span className="absolute h-0.5 w-6 rotate-45 bg-foreground" />}
   </button>;
@@ -56,11 +58,13 @@ export function TopBar({ right }: { right?: React.ReactNode }) {
     <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-4">
       <Link href="/" data-testid="link-home" className="focus-ring flex items-center gap-2 rounded-xl">
         <LogoMark size={38} />
-        <span className="font-display text-xl font-extrabold text-3d">Défi Quatre</span>
+        <span className="hidden font-display text-xl font-extrabold text-3d min-[480px]:inline">Défi Quatre</span>
       </Link>
       <div className="flex items-center gap-2">
         {right}
-        <Link href="/aide" data-testid="link-help" aria-label="Aide et barème" className="focus-ring grid h-10 w-10 place-items-center knob rounded-full">
+        <button data-testid="button-lang" onClick={() => setLang(getLang() === "en" ? "fr" : "en")} lang={tr("en", "fr")} aria-label={tr("Switch to English", "Passer en français")} className="focus-ring grid h-10 w-10 place-items-center knob rounded-full font-mono text-sm font-bold">{tr("EN", "FR")}</button>
+        <Link href="/compte" data-testid="link-account" aria-label={tr("Mon compte", "My account")} className="focus-ring grid h-10 w-10 place-items-center knob rounded-full"><User size={18} /></Link>
+        <Link href="/aide" data-testid="link-help" aria-label={tr("Aide et barème", "Help and scoring")} className="focus-ring grid h-10 w-10 place-items-center knob rounded-full">
           <HelpCircle size={18} />
         </Link>
         <SoundToggle />
@@ -70,10 +74,19 @@ export function TopBar({ right }: { right?: React.ReactNode }) {
   );
 }
 
-/** Small SVG pictograms for each stage */
-export function StageIcon({ stage, size = 40 }: { stage: number; size?: number }) {
+const INK = "hsl(252 38% 15%)", PAPER = "hsl(40 70% 97%)";
+const NEW_ICONS: Partial<Record<GameId, React.ReactNode>> = {
+  flags: <><path d="M9 5v31" stroke={INK} strokeWidth="3.5" strokeLinecap="round" /><path d="M10 7q7-4 12 0t11 0v17q-6 4-11 0t-12 0z" fill="hsl(205 80% 50%)" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" /><circle cx="21" cy="15.500" r="4" fill="hsl(44 96% 56%)" /></>,
+  citizen: <><rect x="5" y="17" width="30" height="19" rx="4" fill="hsl(145 60% 38%)" stroke={INK} strokeWidth="2.5" /><path d="M12 22h16" stroke={INK} strokeWidth="3" strokeLinecap="round" /><path d="M14 21V6h12v15" fill={PAPER} stroke={INK} strokeWidth="2.5" strokeLinejoin="round" /><path d="M17 12l2.500 2.500 4.500-5" fill="none" stroke="hsl(6 84% 50%)" strokeWidth="2.5" strokeLinecap="round" /></>,
+  math: <><rect x="6" y="4" width="28" height="32" rx="6" fill="hsl(328 70% 52%)" stroke={INK} strokeWidth="2.5" /><path d="M13 13h6M16 10v6M23 13h5M13.500 24.500l4 4M17.500 24.500l-4 4M23 25h5M23 29h5" stroke={PAPER} strokeWidth="2.5" strokeLinecap="round" /></>,
+  memory: <><rect x="4" y="9" width="17" height="24" rx="4" fill="hsl(24 90% 54%)" stroke={INK} strokeWidth="2.5" transform="rotate(-8 12 21)" /><rect x="19" y="8" width="17" height="24" rx="4" fill={PAPER} stroke={INK} strokeWidth="2.5" transform="rotate(8 27 20)" /><path d="M27 25q-6-4-4-7t4 0q2-3 4.500 0t-4.500 7z" fill="hsl(6 84% 54%)" /></>,
+  words: <><rect x="3" y="12" width="16" height="16" rx="4" fill="hsl(235 60% 58%)" stroke={INK} strokeWidth="2.500" transform="rotate(-9 11 20)" /><rect x="21" y="12" width="16" height="16" rx="4" fill="hsl(44 96% 56%)" stroke={INK} strokeWidth="2.500" transform="rotate(8 29 20)" /><text x="11" y="25" textAnchor="middle" fontSize="13" fontWeight="800" fill={PAPER} transform="rotate(-9 11 20)">Z</text><text x="29" y="25" textAnchor="middle" fontSize="13" fontWeight="800" fill={INK} transform="rotate(8 29 20)">A</text></>,
+};
+/** Small SVG pictogram of each game */
+export function StageIcon({ game, size = 40 }: { game: GameId; size?: number }) {
   const s = { width: size, height: size, viewBox: "0 0 40 40" };
-  if (stage === 0)
+  if (NEW_ICONS[game]) return <svg {...s} aria-hidden>{NEW_ICONS[game]}</svg>;
+  if (game === "fruits")
     return (
       <svg {...s} aria-hidden>
         <circle cx="20" cy="22" r="14" fill="hsl(6 84% 54%)" stroke="hsl(252 38% 15%)" strokeWidth="2.5" />
@@ -81,7 +94,7 @@ export function StageIcon({ stage, size = 40 }: { stage: number; size?: number }
         <path d="M6 32 L34 10" stroke="hsl(40 70% 97%)" strokeWidth="3" strokeLinecap="round" />
       </svg>
     );
-  if (stage === 1)
+  if (game === "quiz")
     return (
       <svg {...s} aria-hidden>
         <rect x="5" y="6" width="30" height="24" rx="6" fill="hsl(262 52% 56%)" stroke="hsl(252 38% 15%)" strokeWidth="2.5" />
@@ -89,7 +102,7 @@ export function StageIcon({ stage, size = 40 }: { stage: number; size?: number }
         <text x="20" y="25" textAnchor="middle" fontSize="18" fontWeight="800" fill="hsl(40 70% 97%)">?</text>
       </svg>
     );
-  if (stage === 2)
+  if (game === "dishes")
     return (
       <svg {...s} aria-hidden>
         <circle cx="20" cy="20" r="16" fill="hsl(40 70% 97%)" stroke="hsl(252 38% 15%)" strokeWidth="2.5" />

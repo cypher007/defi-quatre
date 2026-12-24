@@ -11,12 +11,14 @@ export type ActionInputAction = typeof ActionInputAction[keyof typeof ActionInpu
 
 export const ActionInputAction = {
   ready: 'ready',
+  configure: 'configure',
   start: 'start',
   next: 'next',
   replay: 'replay',
   leave: 'leave',
   slice: 'slice',
-  answer: 'answer',
-  guess: 'guess',
+  pick: 'pick',
+  spell: 'spell',
   swap: 'swap',
+  pair: 'pair',
 } as const;

@@ -1,15 +1,29 @@
-import { FRUIT_COUNT, FRUIT_LAUNCHES, FRUIT_LIFE, FRUIT_TYPES, fruitFor, type FruitKind } from "@workspace/game-rules";
+import { FRUIT_COUNT, FRUIT_TYPES, fruitFor, fruitLaunch, fruitLife, fruitTime, type Settings, type TargetKind } from "@workspace/game-rules";
 import { assetUrl, flightPos, fruitFlight, type Flight } from "@/lib/game";
+import { tr } from "@/lib/i18n";
 import { sfx } from "@/lib/sound";
 import { drawFruit } from "./fruit-art";
 
 /** Atlas: 8 columns; 24 frames of the whole fruit turning, then 8 of a half opening up. */
 const COLUMNS = 8, WHOLE = 24, HALF = 8, REACH = 1.24;
-const JUICE: Record<FruitKind, [string, string]> = {
+const JUICE: Record<TargetKind, [string, string]> = {
   banana: ["#fff3b8", "#ffe27a"], apple: ["#fff6d6", "#f3e3a0"], grapes: ["#c06ad0", "#7d2a8e"], watermelon: ["#ff5a6e", "#e0213f"],
   orange: ["#ffb43a", "#ff8a12"], strawberry: ["#ff5468", "#d8122c"], chili: ["#ff6a2a", "#d61408"],
+  gold: ["#fff0a0", "#ffc21a"], ice: ["#e6f8ff", "#8fdcff"],
 };
-const sheets = new Map<FruitKind, HTMLImageElement>();
+type Sheet = HTMLImageElement | HTMLCanvasElement;
+const sheets = new Map<TargetKind, Sheet>();
+/** Special fruits reuse a photo-real sheet, tinted once. */
+function tint(image: HTMLImageElement, color: string, light: number) {
+  const c = document.createElement("canvas"), g = c.getContext("2d")!;
+  c.width = image.naturalWidth; c.height = image.naturalHeight;
+  g.drawImage(image, 0, 0);
+  g.globalCompositeOperation = "color"; g.fillStyle = color; g.fillRect(0, 0, c.width, c.height);
+  g.globalCompositeOperation = "soft-light"; g.fillStyle = `rgba(255,255,255,${light})`; g.fillRect(0, 0, c.width, c.height);
+  // The fills also covered the empty parts of the sheet.
+  g.globalCompositeOperation = "destination-in"; g.drawImage(image, 0, 0);
+  return c;
+}
 /** Called from the lobby so the first fruit is ready when the round starts. */
 export function preloadFruits() {
   for (const { kind } of FRUIT_TYPES) {
@@ -17,15 +31,18 @@ export function preloadFruits() {
     const image = new Image();
     image.src = assetUrl(`fruits/${kind}.webp`);
     sheets.set(kind, image);
+    if (kind === "apple") image.addEventListener("load", () => sheets.set("gold", tint(image, "#ffb800", 0.9)), { once: true });
+    if (kind === "orange") image.addEventListener("load", () => sheets.set("ice", tint(image, "#35b4ff", 0.9)), { once: true });
     // Decode off the main path, otherwise the first appearance of each fruit stutters.
     void image.decode?.().catch(() => {});
   }
   new Image().src = assetUrl("fruits/bois.webp");
 }
-function sprite(g: CanvasRenderingContext2D, kind: FruitKind, frame: number, radius: number) {
+function sprite(g: CanvasRenderingContext2D, kind: TargetKind, frame: number, radius: number) {
   const sheet = sheets.get(kind);
-  if (!sheet?.complete || !sheet.naturalWidth) return false;
-  const s = sheet.naturalWidth / COLUMNS, d = radius * REACH;
+  const width = sheet instanceof HTMLImageElement ? sheet.complete && sheet.naturalWidth : sheet?.width;
+  if (!sheet || !width) return false;
+  const s = width / COLUMNS, d = radius * REACH;
   g.drawImage(sheet, (frame % COLUMNS) * s, Math.floor(frame / COLUMNS) * s, s, s, -d, -d, d * 2, d * 2);
   return true;
 }
@@ -61,7 +78,7 @@ function stain(color: string) {
   });
 }
 
-type Cut = { at: number; x: number; y: number; vx: number; vy: number; angle: number; gravity: number; spin: number; kind: FruitKind; radius: number };
+type Cut = { at: number; x: number; y: number; vx: number; vy: number; angle: number; gravity: number; spin: number; kind: TargetKind; radius: number };
 type Drop = { x: number; y: number; vx: number; vy: number; r: number; at: number; life: number; color: string };
 type Pop = { x: number; y: number; at: number; text: string; color: string; size: number };
 type Blade = { points: { x: number; y: number; at: number }[]; down: boolean; lastSwing: number };
@@ -71,6 +88,10 @@ export type EngineOptions = {
   getNow: () => number;
   startsAt: number;
   seed: number;
+  settings: Settings;
+  /** What this player had already cut, when the page is reloaded mid-round. */
+  sliced: readonly number[];
+  frozen: readonly number[];
   calm: boolean;
   /** Sends the cut; resolves false when the server refused it. */
   onSlice: (index: number, points: number) => void;
@@ -90,10 +111,12 @@ export class FruitEngine {
   private drops: Drop[] = [];
   private pops: Pop[] = [];
   private stains: { x: number; y: number; r: number; angle: number; at: number; image: HTMLCanvasElement }[] = [];
-  private stainCache = new Map<FruitKind, HTMLCanvasElement>();
+  private stainCache = new Map<TargetKind, HTMLCanvasElement>();
   private blades = new Map<number, Blade>();
   private chain: number[] = [];
   private flights: Flight[];
+  private frozen: number[];
+  private life: number;
   private shadow = paint(128, (g, h) => {
     const gr = g.createRadialGradient(0, 0, h * 0.2, 0, 0, h);
     gr.addColorStop(0, "rgba(12,4,0,.55)"); gr.addColorStop(1, "rgba(12,4,0,0)");
@@ -103,7 +126,10 @@ export class FruitEngine {
 
   constructor(private o: EngineOptions) {
     this.g = o.canvas.getContext("2d")!;
-    this.flights = Array.from({ length: FRUIT_COUNT }, (_, i) => fruitFlight(i, o.seed));
+    this.life = fruitLife(o.settings);
+    this.frozen = [...o.frozen];
+    this.cutIndex = new Set(o.sliced);
+    this.flights = Array.from({ length: FRUIT_COUNT }, (_, i) => fruitFlight(i, o.seed, this.life));
     preloadFruits();
     this.scale = Math.min(2, window.devicePixelRatio || 1);
     this.observer = new ResizeObserver(() => this.resize());
@@ -137,17 +163,18 @@ export class FruitEngine {
     // Weak phones: lower the resolution rather than the frame rate.
     if (spent < 200) this.slow = this.slow * 0.96 + (spent > 22 ? 0.04 : 0);
     if (this.slow > 0.45 && this.scale > 1) { this.scale = Math.max(1, this.scale - 0.5); this.slow = 0; this.resize(); }
-    const { g } = this, elapsed = this.o.getNow() - this.o.startsAt;
+    const { g } = this, elapsed = this.o.getNow() - this.o.startsAt, time = fruitTime(elapsed, this.frozen);
     g.setTransform(this.scale, 0, 0, this.scale, 0, 0);
     g.clearRect(0, 0, this.w, this.h);
     this.drawStains(t);
     for (let i = 0; i < FRUIT_COUNT; i++) {
-      const age = elapsed - FRUIT_LAUNCHES[i]!;
+      const age = time - fruitLaunch(i, this.o.settings);
       if (age < 0) break;
-      if (age > FRUIT_LIFE || this.cutIndex.has(i)) continue;
+      if (age > this.life || this.cutIndex.has(i)) continue;
       this.drawWhole(i, age);
     }
     this.drawCuts(t);
+    this.drawFrost(elapsed);
     this.drawDrops(t, Math.min(40, spent) / 1000);
     this.drawBlades(t);
     this.drawPops(t);
@@ -158,19 +185,58 @@ export class FruitEngine {
     g.globalAlpha = 0.8;
     g.drawImage(this.shadow, p.x - r * 0.95, p.y - r * 0.7, r * 2.5, r * 2.5);
     g.globalAlpha = 1;
-    const turn = f.phase + (f.turn * age) / FRUIT_LIFE;
+    if (type.kind === "gold") this.halo(p, r * 1.7, "255,205,60", 0.75 + 0.25 * Math.sin(age / 110));
+    if (type.kind === "ice") this.halo(p, r * 1.6, "150,225,255", 0.8);
+    const turn = f.phase + (f.turn * age) / this.life;
     g.save();
     g.translate(p.x, p.y);
     g.rotate(f.tilt + turn * 1.3);
     if (!sprite(g, type.kind, Math.floor((((turn % 1) + 1) % 1) * WHOLE) % WHOLE, r)) drawFruit(g, type.kind, r);
     g.restore();
+    // Signs on top of the fruit: the special ones never depend on colour alone.
+    if (type.kind === "gold" || type.kind === "ice") this.badge(p.x + r * 0.72, p.y - r * 0.72, r, type.kind);
     if (type.points < 0) {
+      this.badge(p.x + r * 0.8, p.y - r * 0.8, r / 0.78, "chili");
       // The one target to avoid must read at a glance.
       g.globalAlpha = 0.55 + 0.45 * Math.sin(age / 70);
       g.strokeStyle = "#ff4b2e"; g.lineWidth = 3;
       g.beginPath(); g.arc(p.x, p.y, r * 1.22, 0, 7); g.stroke();
       g.globalAlpha = 1;
     }
+  }
+  private halo(p: { x: number; y: number }, r: number, rgb: string, alpha: number) {
+    const { g } = this, gr = g.createRadialGradient(p.x, p.y, r * 0.3, p.x, p.y, r);
+    gr.addColorStop(0, `rgba(${rgb},${alpha})`); gr.addColorStop(1, `rgba(${rgb},0)`);
+    g.fillStyle = gr; g.fillRect(p.x - r, p.y - r, r * 2, r * 2);
+  }
+  /** Round sign: a cross to avoid, a star for gold, a snowflake for ice. */
+  private badge(x: number, y: number, r: number, kind: "chili" | "gold" | "ice") {
+    const { g } = this, b = Math.max(10, r * 0.34);
+    g.save();
+    g.translate(x, y);
+    g.fillStyle = kind === "chili" ? "#c8102e" : "#fff"; g.strokeStyle = kind === "chili" ? "#fff" : "#1e1838"; g.lineWidth = b * 0.18;
+    g.beginPath(); g.arc(0, 0, b, 0, 7); g.fill(); g.stroke();
+    g.lineCap = "round"; g.lineWidth = b * (kind === "chili" ? 0.3 : 0.18);
+    g.beginPath();
+    if (kind === "gold") {
+      for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + (k * Math.PI) / 5, d = b * (k % 2 ? 0.3 : 0.7); g.lineTo(Math.cos(a) * d, Math.sin(a) * d); }
+      g.closePath(); g.fillStyle = "#d98a00"; g.fill();
+    } else {
+      const arms = kind === "chili" ? 2 : 3, start = kind === "chili" ? Math.PI / 4 : Math.PI / 6, d = b * (kind === "chili" ? 0.42 : 0.66);
+      if (kind === "ice") g.strokeStyle = "#1272c4";
+      for (let k = 0; k < arms; k++) { const a = start + (k * Math.PI) / arms; g.moveTo(-Math.cos(a) * d, -Math.sin(a) * d); g.lineTo(Math.cos(a) * d, Math.sin(a) * d); }
+      g.stroke();
+    }
+    g.restore();
+  }
+  /** Icy edges while this player's fruits are slowed down. */
+  private drawFrost(elapsed: number) {
+    const since = elapsed - (this.frozen.at(-1) ?? -Infinity);
+    if (since > 4000) return;
+    const { g } = this, a = Math.min(1, since / 200, (4000 - since) / 500) * 0.55, d = Math.hypot(this.w, this.h) / 2;
+    const gr = g.createRadialGradient(this.w / 2, this.h / 2, d * 0.55, this.w / 2, this.h / 2, d);
+    gr.addColorStop(0, "rgba(140,220,255,0)"); gr.addColorStop(1, `rgba(140,220,255,${Math.max(0, a)})`);
+    g.fillStyle = gr; g.fillRect(0, 0, this.w, this.h);
   }
   private drawCuts(t: number) {
     const { g } = this;
@@ -273,10 +339,10 @@ export class FruitEngine {
 
   /** A swipe is tested along its whole path: quick gestures no longer pass between two points. */
   private sweep(ax: number, ay: number, bx: number, by: number) {
-    const elapsed = this.o.getNow() - this.o.startsAt, t = performance.now();
+    const time = fruitTime(this.o.getNow() - this.o.startsAt, this.frozen), t = performance.now();
     const dx = bx - ax, dy = by - ay, length = dx * dx + dy * dy;
     for (let i = 0; i < FRUIT_COUNT; i++) {
-      const age = elapsed - FRUIT_LAUNCHES[i]!;
+      const age = time - fruitLaunch(i, this.o.settings);
       if (age < 0) break;
       if (age > this.flights[i]!.life || this.cutIndex.has(i)) continue;
       const type = fruitFor(i, this.o.seed), radius = this.base * type.radius, p = this.place(i, age);
@@ -300,6 +366,7 @@ export class FruitEngine {
     if (this.drops.length > 160) this.drops.splice(0, this.drops.length - 160);
     if (!this.stainCache.has(type.kind)) this.stainCache.set(type.kind, stain(color[1]));
     this.stains.push({ ...p, r: radius * 2.1, angle, at: t, image: this.stainCache.get(type.kind)! });
+    if (type.kind === "ice") this.frozen.push(this.o.getNow() - this.o.startsAt);
     const pan = (p.x / this.w) * 1.4 - 0.7;
     if (type.points < 0) {
       sfx.burn();
@@ -308,12 +375,12 @@ export class FruitEngine {
       this.o.onBurn();
     } else {
       sfx.slice(type.radius, pan);
-      this.pops.push({ ...p, at: t, text: `+${type.points}`, color: "#fff", size: type.points >= 100 ? 30 : 24 });
+      this.pops.push({ ...p, at: t, text: type.kind === "ice" ? tr("Ralenti !", "Slow-mo!") : `+${type.points}`, color: type.kind === "gold" ? "#ffd23a" : type.kind === "ice" ? "#9fe4ff" : "#fff", size: type.kind === "gold" ? 42 : type.points >= 100 || type.kind === "ice" ? 30 : 24 });
       this.chain = [...this.chain.filter((at) => t - at < 380), t];
       if (this.chain.length >= 3) {
         sfx.combo(this.chain.length);
         this.pops = this.pops.filter((pop) => pop.size !== 40);
-        this.pops.push({ x: this.w / 2, y: this.h * 0.3, at: t, text: `${this.chain.length} fruits d’un coup !`, color: "#ffd23a", size: 40 * Math.min(1, this.w / 480) });
+        this.pops.push({ x: this.w / 2, y: this.h * 0.3, at: t, text: tr(`${this.chain.length} fruits d’un coup !`, `${this.chain.length} fruits in a row!`), color: "#ffd23a", size: 40 * Math.min(1, this.w / 480) });
       }
     }
     this.o.onSlice(i, type.points);

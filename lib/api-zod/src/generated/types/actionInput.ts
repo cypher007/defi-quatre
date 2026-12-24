@@ -6,11 +6,13 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { ActionInputAction } from './actionInputAction';
+import type { GameSettings } from './gameSettings';
 
 export interface ActionInput {
   token: string;
   action: ActionInputAction;
   ready?: boolean;
+  settings?: GameSettings;
   target?: number;
   /**
      * @minimum 0
@@ -22,14 +24,16 @@ export interface ActionInput {
      * @maximum 9
      */
   question?: number;
+  /** @maxLength 12 */
+  text?: string;
   /**
      * @minimum 0
-     * @maximum 8
+     * @maximum 19
      */
   from?: number;
   /**
      * @minimum 0
-     * @maximum 8
+     * @maximum 19
      */
   to?: number;
 }

@@ -1,7 +1,7 @@
 {
   "name": "Défi Quatre",
   "short_name": "Défi Quatre",
-  "description": "Quatre épreuves, un seul vainqueur : fruits, quiz, plats du monde et puzzle photo.",
+  "description": "Quatre jeux à choisir parmi neuf, un seul vainqueur.",
   "lang": "fr",
   "start_url": ".",
   "scope": ".",
